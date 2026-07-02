@@ -2514,23 +2514,23 @@ function getNextMonthInfo() {
   return { month, year };
 }
 
-// โหลดข้อมูลจาก localStorage
-function loadBudgetPlan() {
-  const key = getBudgetStorageKey();
-  const raw = localStorage.getItem(key);
-  if (!raw) return { income: [], expense: [] };
+// โหลดข้อมูลแผนงบประมาณจากฐานข้อมูล MySQL ผ่าน API
+async function loadBudgetPlan() {
+  const next = getNextMonthInfo();
   try {
-    return JSON.parse(raw);
-  } catch (e) {
-    return { income: [], expense: [] };
+    const res = await fetch(`${basePath}/api/transactions/budget/plan?year=${next.year}&month=${next.month}`);
+    const data = await res.json();
+    if (data.success) {
+      return data.plan; // คืนค่าเป็น { income: [], expense: [] }
+    }
+  } catch (error) {
+    console.error('Error loading budget plan:', error);
   }
+  return { income: [], expense: [] };
 }
 
-// บันทึกข้อมูลลง localStorage
-function saveBudgetPlan(plan) {
-  const key = getBudgetStorageKey();
-  localStorage.setItem(key, JSON.stringify(plan));
-}
+// ไม่ต้องบันทึก local storage แล้ว แต่ทิ้งฟังก์ชันว่างกัน error ในโค้ดดั้งเดิม
+function saveBudgetPlan(plan) {}
 
 // เริ่มต้นหน้าวางแผนงบประมาณ
 function initBudgetPlanner() {
@@ -2548,9 +2548,9 @@ function initBudgetPlanner() {
   renderBudgetPlanner();
 }
 
-// แสดงผลทั้งหมด
-function renderBudgetPlanner() {
-  const plan = loadBudgetPlan();
+// แสดงผลทั้งหมด (เป็น async ดึงจากฐานข้อมูล)
+async function renderBudgetPlanner() {
+  const plan = await loadBudgetPlan();
 
   // Render income list
   renderBudgetList('income', plan.income);
@@ -2576,17 +2576,17 @@ function renderBudgetList(type, items) {
     return;
   }
 
-  listEl.innerHTML = items.map((item, index) => `
+  listEl.innerHTML = items.map((item) => `
     <div class="budget-item-row">
       <div class="budget-item-icon ${type}-icon">
         <i class="fa-solid ${type === 'income' ? 'fa-arrow-trend-up' : 'fa-arrow-trend-down'}"></i>
       </div>
       <div class="budget-item-label" title="${escapeHtml(item.label)}">${escapeHtml(item.label)}</div>
       <div class="budget-item-amount ${type}-amt">${formatCurrencyCompact(item.amount)}</div>
-      <button class="budget-item-delete" onclick="editBudgetItem('${type}', ${index})" title="แก้ไขรายการนี้" style="margin-left: 6px; color: ${type === 'income' ? 'var(--income-color)' : 'var(--expense-color)'};">
+      <button class="budget-item-delete" onclick="editBudgetItem('${type}', ${item.id}, '${escapeHtml(item.label)}', ${item.amount})" title="แก้ไขรายการนี้" style="margin-left: 6px; color: ${type === 'income' ? 'var(--income-color)' : 'var(--expense-color)'};">
         <i class="fa-solid fa-pen"></i>
       </button>
-      <button class="budget-item-delete" onclick="deleteBudgetItem('${type}', ${index})" title="ลบรายการนี้">
+      <button class="budget-item-delete" onclick="deleteBudgetItem(${item.id})" title="ลบรายการนี้">
         <i class="fa-solid fa-xmark"></i>
       </button>
     </div>
@@ -2595,8 +2595,8 @@ function renderBudgetList(type, items) {
 
 // อัปเดตสรุปยอด
 function updateBudgetSummary(plan) {
-  const totalIncome = plan.income.reduce((s, i) => s + i.amount, 0);
-  const totalExpense = plan.expense.reduce((s, i) => s + i.amount, 0);
+  const totalIncome = plan.income.reduce((s, i) => s + parseFloat(i.amount), 0);
+  const totalExpense = plan.expense.reduce((s, i) => s + parseFloat(i.amount), 0);
   const net = totalIncome - totalExpense;
 
   const incomeEl = document.getElementById('budgetTotalIncome');
@@ -2632,8 +2632,8 @@ function updateBudgetSummary(plan) {
   }
 }
 
-// เพิ่มรายการ
-function addBudgetItem(type) {
+// เพิ่มรายการลงฐานข้อมูล
+async function addBudgetItem(type) {
   const labelInput = document.getElementById(type === 'income' ? 'budgetIncomeLabel' : 'budgetExpenseLabel');
   const amountInput = document.getElementById(type === 'income' ? 'budgetIncomeAmount' : 'budgetExpenseAmount');
 
@@ -2653,34 +2653,43 @@ function addBudgetItem(type) {
     return;
   }
 
-  const plan = loadBudgetPlan();
-  plan[type].push({ label, amount, addedAt: new Date().toISOString() });
-  saveBudgetPlan(plan);
-
-  // ล้างฟอร์ม
-  if (labelInput) labelInput.value = '';
-  if (amountInput) amountInput.value = '';
-
-  renderBudgetPlanner();
+  const next = getNextMonthInfo();
+  try {
+    const res = await fetch(`${basePath}/api/transactions/budget/plan`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        year: next.year,
+        month: next.month,
+        type: type,
+        label: label,
+        amount: amount
+      })
+    });
+    const data = await res.json();
+    if (data.success) {
+      if (labelInput) labelInput.value = '';
+      if (amountInput) amountInput.value = '';
+      await renderBudgetPlanner();
+    }
+  } catch (error) {
+    console.error('Error adding budget item:', error);
+  }
 }
 
-// แก้ไขรายการ (เปิด Modal)
-function editBudgetItem(type, index) {
-  const plan = loadBudgetPlan();
-  const item = plan[type][index];
-  if (!item) return;
-
+// แก้ไขรายการ (เปิด Modal ด้วยค่าที่ต้องการ)
+function editBudgetItem(type, id, label, amount) {
   const modal = document.getElementById('editBudgetModal');
   const typeInput = document.getElementById('editBudgetType');
-  const indexInput = document.getElementById('editBudgetIndex');
+  const indexInput = document.getElementById('editBudgetIndex'); // ใช้เก็บ id ของฐานข้อมูล
   const labelInput = document.getElementById('editBudgetLabel');
   const amountInput = document.getElementById('editBudgetAmount');
 
   if (modal && typeInput && indexInput && labelInput && amountInput) {
     typeInput.value = type;
-    indexInput.value = index;
-    labelInput.value = item.label;
-    amountInput.value = item.amount;
+    indexInput.value = id;
+    labelInput.value = label;
+    amountInput.value = amount;
     modal.style.display = 'flex';
   }
 }
@@ -2691,35 +2700,46 @@ function closeEditBudgetModal() {
   if (modal) modal.style.display = 'none';
 }
 
-// บันทึกการแก้ไขจาก Modal
-function saveEditedBudgetItem(event) {
+// บันทึกการแก้ไขลงฐานข้อมูล
+async function saveEditedBudgetItem(event) {
   event.preventDefault();
 
-  const type = document.getElementById('editBudgetType').value;
-  const index = parseInt(document.getElementById('editBudgetIndex').value);
+  const id = document.getElementById('editBudgetIndex').value;
   const label = document.getElementById('editBudgetLabel').value.trim();
   const amount = parseFloat(document.getElementById('editBudgetAmount').value);
 
-  if (!label) return;
-  if (isNaN(amount) || amount <= 0) return;
+  if (!label || isNaN(amount) || amount <= 0) return;
 
-  const plan = loadBudgetPlan();
-  if (plan[type] && plan[type][index]) {
-    plan[type][index].label = label;
-    plan[type][index].amount = amount;
-    saveBudgetPlan(plan);
-    renderBudgetPlanner();
+  try {
+    const res = await fetch(`${basePath}/api/transactions/budget/plan/${id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ label, amount })
+    });
+    const data = await res.json();
+    if (data.success) {
+      await renderBudgetPlanner();
+    }
+  } catch (error) {
+    console.error('Error saving edited budget item:', error);
   }
 
   closeEditBudgetModal();
 }
 
-// ลบรายการ
-function deleteBudgetItem(type, index) {
-  const plan = loadBudgetPlan();
-  plan[type].splice(index, 1);
-  saveBudgetPlan(plan);
-  renderBudgetPlanner();
+// ลบรายการออกจากฐานข้อมูล
+async function deleteBudgetItem(id) {
+  try {
+    const res = await fetch(`${basePath}/api/transactions/budget/plan/${id}`, {
+      method: 'DELETE'
+    });
+    const data = await res.json();
+    if (data.success) {
+      await renderBudgetPlanner();
+    }
+  } catch (error) {
+    console.error('Error deleting budget item:', error);
+  }
 }
 
 // ล้างทั้งหมด (เปิด Modal ยืนยัน)
@@ -2727,7 +2747,6 @@ function clearBudgetPlan() {
   const lang = localStorage.getItem('lang') || 'th';
   const modal = document.getElementById('confirmClearBudgetModal');
   if (modal) {
-    // ปรับแต่งข้อความตามภาษาที่ใช้
     const titleSpan = modal.querySelector('.modal-title span');
     const descP = modal.querySelector('p');
     const cancelBtn = modal.querySelector('button[onclick="closeConfirmClearBudgetModal()"]');
@@ -2735,16 +2754,14 @@ function clearBudgetPlan() {
 
     if (titleSpan) titleSpan.textContent = lang === 'th' ? 'ล้างแผนเดือนหน้าทั้งหมด? 🧹' : 'Clear all budget plans? 🧹';
     if (descP) descP.textContent = lang === 'th'
-      ? 'รายการวางแผนรายรับ-รายจ่ายทั้งหมดของเดือนหน้าจะถูกลบทิ้งทั้งหมด'
-      : 'All planned incomes and expenses for next month will be completely deleted.';
+      ? 'รายการวางแผนรายรับ-รายจ่ายทั้งหมดของเดือนหน้าจะถูกลบทิ้งทั้งหมดออกจากระบบ'
+      : 'All planned incomes and expenses for next month will be completely deleted from the database.';
     if (cancelBtn) cancelBtn.textContent = lang === 'th' ? 'ยกเลิก' : 'Cancel';
     if (confirmBtn) confirmBtn.innerHTML = lang === 'th' ? 'ล้างข้อมูล 🗑_' : 'Clear 🗑_';
     
-    // แทนที่สัญลักษณ์ 🗑_ ด้วย 🗑️
     if (confirmBtn) confirmBtn.innerHTML = confirmBtn.innerHTML.replace('🗑_', '🗑️');
 
     modal.style.display = 'flex';
-    // โฟกัสไปที่ปุ่มล้างข้อมูล เพื่อให้กด Enter ได้ทันที
     setTimeout(() => {
       document.getElementById('btnConfirmClearBudget')?.focus();
     }, 50);
@@ -2757,11 +2774,25 @@ function closeConfirmClearBudgetModal() {
   if (modal) modal.style.display = 'none';
 }
 
-// ทำการล้างงบเดือนหน้าจริงเมื่อกดยืนยันใน Modal
-function executeClearBudgetPlan() {
-  const key = getBudgetStorageKey();
-  localStorage.removeItem(key);
-  renderBudgetPlanner();
+// ทำการล้างงบเดือนหน้าจริงเมื่อกดยืนยันใน Modal (ลบทั้งหมดของเดือนนั้นออกจาก DB)
+async function executeClearBudgetPlan() {
+  const next = getNextMonthInfo();
+  try {
+    // โหลดเพื่อดึง id ทั้งหมดมาลบทีละตัว หรือเขียน endpoint ลบยกเดือน
+    // แต่เพื่อความง่าย เราสามารถ fetch และวนลบ หรือใช้ endpoint ที่มีอยู่แล้ว หรือลบแผนจาก API
+    // เพื่อประสิทธิภาพ เรามาดึง plan ปัจจุบันแล้วสั่งลบ หรือใช้วิธีเรียก API ลบทั้งหมดแบบ bulk
+    // เพื่อความสะดวกของ Codebase เราจะ fetch รายการและส่ง delete ทีละรายการ
+    const plan = await loadBudgetPlan();
+    const allItems = [...plan.income, ...plan.expense];
+    
+    await Promise.all(allItems.map(item => 
+      fetch(`${basePath}/api/transactions/budget/plan/${item.id}`, { method: 'DELETE' })
+    ));
+    
+    await renderBudgetPlanner();
+  } catch (error) {
+    console.error('Error clearing budget plan:', error);
+  }
   closeConfirmClearBudgetModal();
 }
 

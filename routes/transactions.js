@@ -352,4 +352,111 @@ router.post('/pay-credit', requireLogin, async (req, res) => {
   }
 });
 
+// ==========================================
+// 💡 Budget Planning (วางแผนงบประมาณเดือนหน้า)
+// ==========================================
+
+// 1. ดึงแผนงบประมาณของเดือนและปีที่ต้องการ
+router.get('/budget/plan', requireLogin, async (req, res) => {
+  const { year, month } = req.query;
+  const userId = req.session.userId;
+
+  if (!year || !month) {
+    return res.status(400).json({ success: false, message: 'กรุณาระบุเดือนและปี' });
+  }
+
+  try {
+    const [rows] = await db.query(
+      'SELECT id, type, label, amount FROM budget_plans WHERE user_id = ? AND year = ? AND month = ? ORDER BY id ASC',
+      [userId, parseInt(year), parseInt(month)]
+    );
+
+    const income = rows.filter(r => r.type === 'income');
+    const expense = rows.filter(r => r.type === 'expense');
+
+    res.json({
+      success: true,
+      plan: { income, expense }
+    });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ success: false, message: 'เกิดข้อผิดพลาดในการดึงข้อมูลงบประมาณ' });
+  }
+});
+
+// 2. เพิ่มรายการงบประมาณ
+router.post('/budget/plan', requireLogin, async (req, res) => {
+  const { year, month, type, label, amount } = req.body;
+  const userId = req.session.userId;
+
+  if (!year || !month || !type || !label || !amount) {
+    return res.status(400).json({ success: false, message: 'กรุณากรอกข้อมูลให้ครบถ้วน' });
+  }
+
+  try {
+    const [result] = await db.query(
+      'INSERT INTO budget_plans (user_id, year, month, type, label, amount) VALUES (?, ?, ?, ?, ?, ?)',
+      [userId, parseInt(year), parseInt(month), type, label, parseFloat(amount)]
+    );
+
+    res.json({
+      success: true,
+      message: 'เพิ่มรายการวางแผนสำเร็จ',
+      id: result.insertId
+    });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ success: false, message: 'เกิดข้อผิดพลาดในการบันทึกข้อมูลวางแผน' });
+  }
+});
+
+// 3. แก้ไขรายการงบประมาณ
+router.put('/budget/plan/:id', requireLogin, async (req, res) => {
+  const { id } = req.params;
+  const { label, amount } = req.body;
+  const userId = req.session.userId;
+
+  if (!label || !amount) {
+    return res.status(400).json({ success: false, message: 'กรุณากรอกข้อมูลให้ครบถ้วน' });
+  }
+
+  try {
+    const [result] = await db.query(
+      'UPDATE budget_plans SET label = ?, amount = ? WHERE id = ? AND user_id = ?',
+      [label, parseFloat(amount), parseInt(id), userId]
+    );
+
+    if (result.affectedRows === 0) {
+      return res.status(404).json({ success: false, message: 'ไม่พบรายการที่ต้องการแก้ไข' });
+    }
+
+    res.json({ success: true, message: 'แก้ไขรายการวางแผนสำเร็จ' });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ success: false, message: 'เกิดข้อผิดพลาดในการแก้ไขข้อมูลวางแผน' });
+  }
+});
+
+// 4. ลบรายการงบประมาณ
+router.delete('/budget/plan/:id', requireLogin, async (req, res) => {
+  const { id } = req.params;
+  const userId = req.session.userId;
+
+  try {
+    const [result] = await db.query(
+      'DELETE FROM budget_plans WHERE id = ? AND user_id = ?',
+      [parseInt(id), userId]
+    );
+
+    if (result.affectedRows === 0) {
+      return res.status(404).json({ success: false, message: 'ไม่พบรายการที่ต้องการลบ' });
+    }
+
+    res.json({ success: true, message: 'ลบรายการวางแผนสำเร็จ' });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ success: false, message: 'เกิดข้อผิดพลาดในการลบข้อมูลวางแผน' });
+  }
+});
+
 module.exports = router;
