@@ -2746,16 +2746,50 @@ async function deleteBudgetItem(id) {
 }
 
 // แปลงรายการวางแผนเข้ารายการจริง
-async function convertToRealTransaction(type, id, label, amount) {
+// เปิด Modal ยืนยันบันทึกงบวางแผนเข้ารายการจริง
+function convertToRealTransaction(type, id, label, amount) {
   const lang = localStorage.getItem('lang') || 'th';
+  const modal = document.getElementById('confirmConvertBudgetModal');
   
+  if (modal) {
+    document.getElementById('convertBudgetType').value = type;
+    document.getElementById('convertBudgetId').value = id;
+    document.getElementById('convertBudgetLabel').value = label;
+    document.getElementById('convertBudgetAmount').value = amount;
+
+    // อัปเดตคำอธิบายใน Modal ให้เป็นข้อมูลจริง
+    const descP = document.getElementById('convertBudgetModalDesc');
+    if (descP) {
+      descP.innerHTML = lang === 'th'
+        ? `รายการ <strong>"${escapeHtml(label)}"</strong> จำนวน <strong>${formatCurrencyCompact(amount)} ฿</strong> จะถูกย้ายเข้ารายการจริงและนำออกจากแผน`
+        : `Item <strong>"${escapeHtml(label)}"</strong> amount <strong>${formatCurrencyCompact(amount)} ฿</strong> will be recorded to real transactions and removed from plans.`;
+    }
+
+    modal.style.display = 'flex';
+  }
+}
+
+// ปิด Modal ยืนยันบันทึกงบ
+function closeConfirmConvertBudgetModal() {
+  const modal = document.getElementById('confirmConvertBudgetModal');
+  if (modal) modal.style.display = 'none';
+}
+
+// ทำการบันทึกรายการจริงหลังจากกดยืนยันใน Modal
+async function executeConvertBudgetToReal() {
+  const lang = localStorage.getItem('lang') || 'th';
+
+  const type = document.getElementById('convertBudgetType').value;
+  const id = document.getElementById('convertBudgetId').value;
+  const label = document.getElementById('convertBudgetLabel').value;
+  const amount = parseFloat(document.getElementById('convertBudgetAmount').value);
+
   // หาวันที่ปัจจุบันในรูปแบบ YYYY-MM-DD
   const today = new Date().toISOString().slice(0, 10);
 
   // หาหมวดหมู่หลักเริ่มต้น
   let category_id = '';
   if (categoriesList && categoriesList.length > 0) {
-    // หาหมวดหมู่ที่มีชนิดตรงกัน
     const matchCat = categoriesList.find(c => c.type === type);
     if (matchCat) category_id = matchCat.id;
   }
@@ -2795,14 +2829,14 @@ async function convertToRealTransaction(type, id, label, amount) {
         await renderBudgetPlanner();
         await fetchTransactions();
         await fetchSummary();
-        alert(lang === 'th' ? 'บันทึกเข้ารายการจริงเรียบร้อยแล้ว!' : 'Successfully recorded to real transactions!');
       }
     } else {
       alert(dataAdd.message || (lang === 'th' ? 'เกิดข้อผิดพลาดในการบันทึก' : 'Error saving transaction.'));
     }
   } catch (error) {
     console.error('Error converting plan to real transaction:', error);
-    alert(lang === 'th' ? 'ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้' : 'Connection error.');
+  } finally {
+    closeConfirmConvertBudgetModal();
   }
 }
 

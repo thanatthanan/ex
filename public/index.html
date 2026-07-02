@@ -736,6 +736,32 @@
       </div>
     </div>
   </div>
+
+  <!-- Modal สำหรับยืนยันบันทึกงบวางแผนเข้ารายการจริง -->
+  <div id="confirmConvertBudgetModal" class="modal" style="display: none;">
+    <div class="modal-content" style="max-width: 400px; text-align: center; padding: 30px 24px;">
+      <div style="font-size: 3.5rem; color: var(--income-color); margin-bottom: 15px; animation: float-icon 2s ease-in-out infinite;">
+        <i class="fa-solid fa-circle-check"></i>
+      </div>
+      <h2 class="modal-title" style="margin-bottom: 10px;"><span id="convertBudgetModalTitle">บันทึกเข้ารายการจริง?</span></h2>
+      <p id="convertBudgetModalDesc" style="color: var(--text-muted); font-size: 0.95rem; margin-bottom: 25px;">รายการนี้จะถูกบันทึกเข้ารายการการเงินหลัก และลบออกจากแผนโดยอัตโนมัติ</p>
+      
+      <!-- Hidden states -->
+      <input type="hidden" id="convertBudgetType">
+      <input type="hidden" id="convertBudgetId">
+      <input type="hidden" id="convertBudgetLabel">
+      <input type="hidden" id="convertBudgetAmount">
+
+      <div style="display: flex; gap: 12px; justify-content: center;">
+        <button type="button" class="btn-cute" onclick="closeConfirmConvertBudgetModal()" style="background-color: var(--border-color); box-shadow: 0 4px 0 var(--text-muted); color: var(--text-color); margin: 0; flex: 1;">
+          ยกเลิก
+        </button>
+        <button type="button" id="btnConfirmConvertBudget" class="btn-cute" onclick="executeConvertBudgetToReal()" style="background-color: var(--income-color); box-shadow: 0 4px 0 #4fa5a4; color: #fff; margin: 0; flex: 1;">
+          บันทึกเลย! ✅
+        </button>
+      </div>
+    </div>
+  </div>
   <!-- Footer -->
   <footer>
     <p data-i18n="footer">พัฒนาด้วยความรัก 💖 สำหรับสมาชิกในครอบครัวและรถ EV ของเรา | ปี 2026</p>
@@ -751,6 +777,6 @@
   <!-- JS Logic -->
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer></script>
   <script src="js/translations.js?v=1.0.1" defer></script>
-  <script src="js/app.js?v=1.1.7" defer></script>
+  <script src="js/app.js?v=1.1.8" defer></script>
 </body>
 </html>
