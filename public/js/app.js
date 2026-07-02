@@ -18,6 +18,9 @@ let currentPage = 1;
 let totalPages = 1;
 const transactionsLimit = 15; // แสดงหน้าละ 15 รายการกำลังดี ดูสะอาดตาและน่ารัก
 
+// ตัวแปรสำหรับช่วงเวลาสรุปยอด
+let activeSummaryPeriod = 'today'; // 'today' | 'week' | 'month' | 'custom'
+
 let currentLang = localStorage.getItem('lang') || 'th';
 
 const monthNames = {
@@ -34,6 +37,7 @@ function toggleLang() {
   
   // Re-fetch/render to update lists, stats, and filters
   setupFilters();
+  setSummaryPeriod(activeSummaryPeriod, true); // re-label + refetch summary
   fetchTransactions();
   fetchEVStatistics();
   fetchUnpaidCredits();
@@ -184,8 +188,12 @@ window.onload = async () => {
     fetchFamilyMembers()
   ]);
 
-  // 5. โหลดรายการการเงินล่าสุด
-  await fetchTransactions();
+  // 5. โหลดสรุปยอด (วันนี้เป็นค่าเริ่มต้น) และรายการธุรกรรม
+  setSummaryPeriod('today', false); // ตั้งค่า UI ก่อน แต่ยังไม่ fetch
+  await Promise.all([
+    fetchSummary(),
+    fetchTransactions()
+  ]);
 
   // 6. ตั้งค่าการจัดหน้าและแท็บเริ่มต้นตามอุปกรณ์
   handleResponsiveLayout();
@@ -266,6 +274,167 @@ function setupFilters(isInitial = false) {
       if (y === selectedYear) option.selected = true;
       filterYearSelect.appendChild(option);
     }
+  }
+}
+
+// ======================================================
+// ฟังก์ชันสรุปยอดตามช่วงเวลาที่เลือก
+// ======================================================
+
+// ตั้งช่วงเวลาสรุปยอด แล้ว fetch ข้อมูลใหม่
+function setSummaryPeriod(period, doFetch = true) {
+  activeSummaryPeriod = period;
+  const lang = localStorage.getItem('lang') || 'th';
+
+  // อัปเดตปุ่ม pill ที่กำลัง active
+  ['today', 'week', 'month', 'custom'].forEach(p => {
+    const btn = document.getElementById(`summaryPill_${p}`);
+    if (btn) btn.classList.toggle('active', p === period);
+  });
+
+  // แสดง/ซ่อน date range picker ด้วย class toggle
+  const customRange = document.getElementById('summaryCustomRange');
+  if (customRange) customRange.classList.toggle('open', period === 'custom');
+
+  // กำหนด label สำหรับการ์ดรายรับ/รายจ่าย และ period text
+  const today = new Date();
+  const fmt = d => d.toLocaleDateString(lang === 'th' ? 'th-TH' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+
+  let incomeLabel, expenseLabel, periodText;
+  if (period === 'today') {
+    incomeLabel    = lang === 'th' ? 'รายรับวันนี้'     : 'Today Income';
+    expenseLabel   = lang === 'th' ? 'รายจ่ายวันนี้'    : 'Today Expense';
+    periodText     = fmt(today);
+  } else if (period === 'week') {
+    const start = new Date(today); start.setDate(today.getDate() - today.getDay() + 1);
+    const end   = new Date(start);  end.setDate(start.getDate() + 6);
+    incomeLabel    = lang === 'th' ? 'รายรับสัปดาห์นี้'  : 'This Week Income';
+    expenseLabel   = lang === 'th' ? 'รายจ่ายสัปดาห์นี้' : 'This Week Expense';
+    periodText     = `${fmt(start)} – ${fmt(end)}`;
+  } else if (period === 'month') {
+    incomeLabel    = lang === 'th' ? 'รายรับเดือนนี้'    : 'Monthly Income';
+    expenseLabel   = lang === 'th' ? 'รายจ่ายเดือนนี้'   : 'Monthly Expense';
+    const mName    = monthNames[lang][today.getMonth()];
+    periodText     = lang === 'th' ? `${mName} ${today.getFullYear() + 543}` : `${mName} ${today.getFullYear()}`;
+  } else {
+    incomeLabel    = lang === 'th' ? 'รายรับ (ช่วงที่เลือก)'  : 'Income (Custom)';
+    expenseLabel   = lang === 'th' ? 'รายจ่าย (ช่วงที่เลือก)' : 'Expense (Custom)';
+    const s = document.getElementById('summaryStartDate')?.value;
+    const e = document.getElementById('summaryEndDate')?.value;
+    periodText = s && e
+      ? `${fmt(new Date(s))} – ${fmt(new Date(e))}`
+      : (lang === 'th' ? 'เลือกช่วงวันที่' : 'Select date range');
+  }
+
+  const incomeLabelEl  = document.getElementById('summaryIncomeLabel');
+  const expenseLabelEl = document.getElementById('summaryExpenseLabel');
+  const periodTextEl   = document.getElementById('summaryPeriodText');
+  if (incomeLabelEl)  incomeLabelEl.textContent  = incomeLabel;
+  if (expenseLabelEl) expenseLabelEl.textContent = expenseLabel;
+  if (periodTextEl)   periodTextEl.textContent   = periodText;
+
+  if (doFetch) {
+    fetchSummary();
+    // ถ้าแท็บวิเคราะห์เปิดอยู่ ให้อัพเดตกราฟด้วย
+    const analyticsTab = document.getElementById('analytics-tab');
+    if (analyticsTab && analyticsTab.classList.contains('active')) {
+      renderAnalyticsCharts();
+    }
+  }
+}
+
+// ============================================================
+// ให้ผลลัพธ์ URL params และ label ตาม activeSummaryPeriod
+// ============================================================
+function getSummaryDateParams() {
+  const lang = localStorage.getItem('lang') || 'th';
+  const today = new Date();
+  const toISO = d => d.toISOString().slice(0, 10);
+  const fmt   = d => d.toLocaleDateString(lang === 'th' ? 'th-TH' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+
+  if (activeSummaryPeriod === 'today') {
+    return {
+      params: `date=${toISO(today)}`,
+      label: lang === 'th' ? `วันนี้ (${fmt(today)})` : `Today (${fmt(today)})`
+    };
+  } else if (activeSummaryPeriod === 'week') {
+    const start = new Date(today); start.setDate(today.getDate() - today.getDay() + 1);
+    const end   = new Date(start);  end.setDate(start.getDate() + 6);
+    return {
+      params: `startDate=${toISO(start)}&endDate=${toISO(end)}`,
+      label: lang === 'th' ? `สัปดาห์นี้ (${fmt(start)} – ${fmt(end)})` : `This Week (${fmt(start)} – ${fmt(end)})`
+    };
+  } else if (activeSummaryPeriod === 'month') {
+    const mName = monthNames[lang][today.getMonth()];
+    const yearLabel = lang === 'th' ? today.getFullYear() + 543 : today.getFullYear();
+    return {
+      params: `month=${today.getMonth() + 1}&year=${today.getFullYear()}`,
+      label: lang === 'th' ? `เดือนนี้ (${mName} ${yearLabel})` : `This Month (${mName} ${yearLabel})`
+    };
+  } else {
+    const s = document.getElementById('summaryStartDate')?.value;
+    const e = document.getElementById('summaryEndDate')?.value;
+    if (!s || !e) return { params: `month=${today.getMonth()+1}&year=${today.getFullYear()}`, label: '' };
+    return {
+      params: `startDate=${s}&endDate=${e}`,
+      label: `${fmt(new Date(s))} – ${fmt(new Date(e))}`
+    };
+  }
+}
+
+// ดึงข้อมูลสรุปยอดตาม period ที่เลือก (แยกจากรายการธุรกรรม)
+async function fetchSummary() {
+  const lang = localStorage.getItem('lang') || 'th';
+  const currency = lang === 'th' ? ' ฿' : ' THB';
+  const locale   = lang === 'th' ? 'th-TH' : 'en-US';
+  const userId   = document.getElementById('filterUser')?.value || (currentUser ? currentUser.id : '');
+
+  const today = new Date();
+  const toISO = d => d.toISOString().slice(0, 10);
+
+  let url = `${basePath}/api/transactions?limit=1`; // ดึงน้อยที่สุด สนใจแค่ summary
+
+  if (activeSummaryPeriod === 'today') {
+    url += `&date=${toISO(today)}`;
+  } else if (activeSummaryPeriod === 'week') {
+    const start = new Date(today); start.setDate(today.getDate() - today.getDay() + 1);
+    const end   = new Date(start);  end.setDate(start.getDate() + 6);
+    url += `&startDate=${toISO(start)}&endDate=${toISO(end)}`;
+  } else if (activeSummaryPeriod === 'month') {
+    url += `&month=${today.getMonth() + 1}&year=${today.getFullYear()}`;
+  } else {
+    const s = document.getElementById('summaryStartDate')?.value;
+    const e = document.getElementById('summaryEndDate')?.value;
+    if (!s || !e) return; // รอให้ user เลือกช่วงก่อน
+    url += `&startDate=${s}&endDate=${e}`;
+    // อัปเดต period label หลังเลือกวันครบ
+    setSummaryPeriod('custom', false);
+  }
+
+  if (userId) url += `&user_id=${userId}`;
+
+  try {
+    const res  = await fetch(url);
+    const data = await res.json();
+    if (!data.success) return;
+
+    const sum      = data.summary;
+    const incomeTotal  = sum ? (sum.filteredIncome  || 0) : 0;
+    const expenseTotal = sum ? (sum.filteredExpense || 0) : 0;
+    const balance      = sum ? (sum.overallBalance  || 0) : 0;
+
+    // อัปเดตการ์ดสรุปยอด
+    const balEl = document.getElementById('totalBalance');
+    if (balEl) {
+      balEl.textContent  = `${balance.toLocaleString(locale, { minimumFractionDigits: 2 })}${currency}`;
+      balEl.style.color  = balance >= 0 ? 'var(--income-color)' : 'var(--expense-color)';
+    }
+    const incomeEl  = document.getElementById('totalIncome');
+    const expenseEl = document.getElementById('totalExpense');
+    if (incomeEl)  incomeEl.textContent  = `${incomeTotal.toLocaleString(locale,  { minimumFractionDigits: 2 })}${currency}`;
+    if (expenseEl) expenseEl.textContent = `${expenseTotal.toLocaleString(locale, { minimumFractionDigits: 2 })}${currency}`;
+  } catch (e) {
+    console.error('fetchSummary error:', e);
   }
 }
 
@@ -648,7 +817,6 @@ async function fetchTransactions(page = 1) {
       // เพื่อให้ยอดเงินคงเหลือ / รายรับ / รายจ่าย ไม่เพี้ยนตาม pagination เราต้องคำนวณจากยอดรวมใน DB หรือดึงแยก แต่เดิมระบบอ่านค่าจาก transactions รายการ LIMIT 1000 เลย สำหรับ Dashboard เราจะยึดคำนวณจากหน้านั้นหรือเรียก api ยอดรวม แต่อีกวิธีคือเพิ่มยอดรวมสรุปที่คำนวณได้ส่งมาจาก endpoint transactions เสมอ
       // ในที่นี้ เพื่อไม่ให้ยอดรวมพังเมื่อทำ pagination เราจะอัปเดต calculateDashboardSummary จาก API หรือ query ยอดรวม
       // มาดู transactions endpoints ดั้งเดิม: query summary, index, ev, credits.
-      calculateDashboardSummary(data.transactions, data.summary);
       await fetchUnpaidCredits(); // โหลดข้อมูลบัตรเครดิตค้างชำระ
     }
   } catch (error) {
@@ -1055,14 +1223,29 @@ async function switchTab(tabId) {
   else if (tabId === 'budget-tab') {
     initBudgetPlanner();
   }
+  // ถ้าเปลี่ยนเป็นแท็บสรุปยอด (มือถือ) ให้โหลดข้อมูลสรุปใหม่
+  else if (tabId === 'summary-tab') {
+    setSummaryPeriod(activeSummaryPeriod, true);
+  }
 }
 
 // สร้างกราฟวิเคราะห์ (Analytics Charts)
 async function renderAnalyticsCharts() {
-  const month = document.getElementById('filterMonth').value;
-  const year = document.getElementById('filterYear').value;
+  const lang = localStorage.getItem('lang') || 'th';
   const userId = document.getElementById('filterUser').value;
-  const filterDate = document.getElementById('filterDate') ? document.getElementById('filterDate').value : '';
+
+  // ใช้ period เดียวกับ summary cards
+  const { params: dateParams, label: periodLabel } = getSummaryDateParams();
+
+  // อัปเดต title ของกราฟ
+  const catTitle = document.getElementById('chartCategoryTitle');
+  const cmpTitle = document.getElementById('chartComparisonTitle');
+  if (catTitle) catTitle.textContent = lang === 'th'
+    ? `สัดส่วนรายจ่าย — ${periodLabel}`
+    : `Expense Breakdown — ${periodLabel}`;
+  if (cmpTitle) cmpTitle.textContent = lang === 'th'
+    ? `รายรับ vs รายจ่าย — ${periodLabel}`
+    : `Income vs Expense — ${periodLabel}`;
 
   // อ่านสีธีมปัจจุบันจาก CSS Variables
   const bodyStyle = getComputedStyle(document.body);
@@ -1072,12 +1255,7 @@ async function renderAnalyticsCharts() {
   const borderColor = bodyStyle.getPropertyValue('--border-color').trim() || '#F3ECE3';
 
   try {
-    let url = `${basePath}/api/transactions?`;
-    if (filterDate) {
-      url += `date=${filterDate}`;
-    } else {
-      url += `month=${month}&year=${year}`;
-    }
+    let url = `${basePath}/api/transactions?limit=2000&${dateParams}`;
     if (userId) url += `&user_id=${userId}`;
 
     const res = await fetch(url);
@@ -1111,7 +1289,6 @@ async function renderAnalyticsCharts() {
       const pieCtx = document.getElementById('categoryChart').getContext('2d');
       if (categoryChartInstance) categoryChartInstance.destroy();
 
-      const lang = localStorage.getItem('lang') || 'th';
       const labels = Object.keys(expenseMap).map(name => getCategoryName(name));
       const values = Object.values(expenseMap);
       const colors = Object.values(expenseColors);
@@ -1855,6 +2032,7 @@ function handleResponsiveLayout() {
   const formCard = document.getElementById('transactionFormCard');
   const listCard = document.getElementById('transactionListCard');
   const summaryGrid = document.getElementById('summaryGrid');
+  const summaryFilterBar = document.getElementById('summaryFilterBar');
   const desktopContainer = document.getElementById('desktopTransactionsContainer');
   const formTab = document.getElementById('form-tab');
   const listTab = document.getElementById('list-tab');
@@ -1862,6 +2040,9 @@ function handleResponsiveLayout() {
 
   if (isMobile) {
     // หน้าจอมือถือ: ย้ายฟอร์มไป form-tab, รายการไป list-tab, และการ์ดสรุปยอดไป summary-tab
+    if (summaryTab && summaryFilterBar && summaryFilterBar.parentNode !== summaryTab) {
+      summaryTab.appendChild(summaryFilterBar);
+    }
     if (summaryTab && summaryGrid && summaryGrid.parentNode !== summaryTab) {
       summaryTab.appendChild(summaryGrid);
     }
@@ -1880,8 +2061,19 @@ function handleResponsiveLayout() {
   } else {
     // หน้าจอเดสก์ท็อป: ย้ายกลับมาอยู่ในตู้คอนเทนเนอร์หลัก
     const container = document.querySelector('.container');
-    if (container && summaryGrid && summaryGrid.parentNode !== container) {
-      container.insertBefore(summaryGrid, container.firstChild);
+    if (container && summaryGrid) {
+      // คืน summaryFilterBar ก่อน summaryGrid
+      if (summaryFilterBar && summaryFilterBar.parentNode !== container) {
+        container.insertBefore(summaryFilterBar, container.firstChild);
+      }
+      if (summaryGrid.parentNode !== container) {
+        // ใส่ summaryGrid หลัง summaryFilterBar
+        if (summaryFilterBar && summaryFilterBar.parentNode === container) {
+          container.insertBefore(summaryGrid, summaryFilterBar.nextSibling);
+        } else {
+          container.insertBefore(summaryGrid, container.firstChild);
+        }
+      }
     }
     if (desktopContainer) {
       if (formCard && formCard.parentNode !== desktopContainer) {

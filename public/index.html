@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title data-i18n="title">บ้านแสนอุ่นบันทึกการเงิน 🏠 | Family Expense & EV Tracker</title>
   <link rel="icon" type="image/png" href="favicon.png">
-  <link rel="stylesheet" href="css/style.css?v=1.1.0">
+  <link rel="stylesheet" href="css/style.css?v=1.1.3">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <!-- Chart.js CDN สำหรับกราฟวิเคราะห์ -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
@@ -59,7 +59,43 @@
 
   <div class="container">
     
-    <!-- 1. Summary Cards Overview -->
+    <!-- 1. Summary Period Filter Bar -->
+    <div class="summary-filter-bar" id="summaryFilterBar">
+      <div class="summary-filter-pills">
+        <button class="summary-pill active" id="summaryPill_today" onclick="setSummaryPeriod('today')">
+          <i class="fa-solid fa-sun"></i> วันนี้
+        </button>
+        <button class="summary-pill" id="summaryPill_week" onclick="setSummaryPeriod('week')">
+          <i class="fa-solid fa-calendar-week"></i> สัปดาห์นี้
+        </button>
+        <button class="summary-pill" id="summaryPill_month" onclick="setSummaryPeriod('month')">
+          <i class="fa-solid fa-calendar-days"></i> เดือนนี้
+        </button>
+        <button class="summary-pill" id="summaryPill_custom" onclick="setSummaryPeriod('custom')">
+          <i class="fa-solid fa-sliders"></i> กำหนดเอง
+        </button>
+      </div>
+      <div class="summary-period-label" id="summaryPeriodLabel">
+        <i class="fa-solid fa-calendar-check"></i>
+        <span id="summaryPeriodText">วันนี้</span>
+      </div>
+      <!-- Custom date range (hidden by default) -->
+      <div class="summary-custom-range" id="summaryCustomRange">
+        <div class="summary-range-inputs">
+          <div class="summary-range-field">
+            <label><i class="fa-regular fa-calendar"></i> จาก</label>
+            <input type="date" id="summaryStartDate" onchange="fetchSummary()">
+          </div>
+          <div class="summary-range-sep"><i class="fa-solid fa-arrow-right"></i></div>
+          <div class="summary-range-field">
+            <label><i class="fa-regular fa-calendar"></i> ถึง</label>
+            <input type="date" id="summaryEndDate" onchange="fetchSummary()">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. Summary Cards Overview -->
     <div class="summary-grid" id="summaryGrid">
       <div class="summary-card balance">
         <div class="icon-box"><i class="fa-solid fa-piggy-bank"></i></div>
@@ -71,14 +107,14 @@
       <div class="summary-card income">
         <div class="icon-box"><i class="fa-solid fa-wallet"></i></div>
         <div class="details">
-          <h3 data-i18n="card_income">รายรับรวมเดือนนี้</h3>
+          <h3 id="summaryIncomeLabel">รายรับวันนี้</h3>
           <p id="totalIncome">0.00 ฿</p>
         </div>
       </div>
       <div class="summary-card expense">
         <div class="icon-box"><i class="fa-solid fa-shopping-bag"></i></div>
         <div class="details">
-          <h3 data-i18n="card_expense">รายจ่ายรวมเดือนนี้</h3>
+          <h3 id="summaryExpenseLabel">รายจ่ายวันนี้</h3>
           <p id="totalExpense">0.00 ฿</p>
         </div>
       </div>
@@ -97,11 +133,11 @@
       <button class="tab-btn active desktop-only" onclick="switchTab('transactions-tab')"><i class="fa-solid fa-pen-fancy"></i> <span data-i18n="tab_daily">บันทึกรายวัน</span></button>
       
       <!-- Mobile Tabs -->
-      <button class="tab-btn mobile-only" onclick="switchTab('summary-tab')"><i class="fa-solid fa-wallet"></i> <span data-i18n="tab_summary">สรุปยอด</span></button>
       <button class="tab-btn active mobile-only" onclick="switchTab('form-tab')"><i class="fa-solid fa-pen-to-square"></i> <span data-i18n="tab_form">จดบันทึก</span></button>
       <button class="tab-btn mobile-only" onclick="switchTab('list-tab')"><i class="fa-solid fa-list-check"></i> <span data-i18n="tab_list">รายการเงิน</span></button>
       
       <!-- Shared Tabs -->
+      <button class="tab-btn mobile-only" onclick="switchTab('summary-tab')"><i class="fa-solid fa-wallet"></i> <span data-i18n="tab_summary">สรุปยอด</span></button>
       <button class="tab-btn" onclick="switchTab('analytics-tab')"><i class="fa-solid fa-chart-pie"></i> <span data-i18n="tab_analytics">กราฟวิเคราะห์</span></button>
       <button class="tab-btn" onclick="switchTab('credit-tab')"><i class="fa-solid fa-credit-card"></i> <span data-i18n="tab_credit">บัตรเครดิต 💳</span></button>
       <button class="tab-btn" onclick="switchTab('ev-tab')"><i class="fa-solid fa-car-battery"></i> <span data-i18n="tab_ev">ชาร์จรถไฟฟ้า ⚡</span></button>
@@ -289,7 +325,7 @@
                 <input type="date" id="filterDate" onchange="handleDateFilterChange()" style="cursor: pointer;">
               </div>
               <div class="filter-group secondary-filters">
-                <select id="filterUser" onchange="fetchTransactions()">
+                <select id="filterUser" onchange="fetchSummary(); fetchTransactions()">
                   <!-- ดึงข้อมูลรายบุคคลโดย JS -->
                 </select>
                 <select id="filterPayment" onchange="fetchTransactions()">
@@ -334,12 +370,12 @@
       <div class="analytics-grid">
         <!-- กราฟรายจ่ายตามหมวดหมู่ -->
         <div class="chart-container">
-          <h2 class="card-title"><i class="fa-solid fa-chart-pie"></i> <span data-i18n="chart_category_title">สัดส่วนรายจ่ายเดือนนี้</span></h2>
+          <h2 class="card-title"><i class="fa-solid fa-chart-pie"></i> <span id="chartCategoryTitle" data-i18n="chart_category_title">สัดส่วนรายจ่ายวันนี้</span></h2>
           <canvas id="categoryChart"></canvas>
         </div>
         <!-- เปรียบเทียบ รายรับ VS รายจ่าย -->
         <div class="chart-container">
-          <h2 class="card-title"><i class="fa-solid fa-chart-bar"></i> <span data-i18n="chart_comparison_title">รายรับเปรียบเทียบรายจ่าย</span></h2>
+          <h2 class="card-title"><i class="fa-solid fa-chart-bar"></i> <span id="chartComparisonTitle" data-i18n="chart_comparison_title">รายรับ vs รายจ่าย</span></h2>
           <canvas id="comparisonChart"></canvas>
         </div>
       </div>
@@ -715,6 +751,6 @@
   <!-- JS Logic -->
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer></script>
   <script src="js/translations.js?v=1.0.1" defer></script>
-  <script src="js/app.js?v=1.1.2" defer></script>
+  <script src="js/app.js?v=1.1.5" defer></script>
 </body>
 </html>

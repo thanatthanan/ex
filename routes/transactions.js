@@ -12,7 +12,7 @@ function requireLogin(req, res, next) {
 
 // 1. ดึงรายการธุรกรรมทั้งหมด (รองรับการกรองตามวันที่ เดือน และประเภท พร้อม Pagination)
 router.get('/', requireLogin, async (req, res) => {
-  const { date, month, year, type, user_id, credit_status } = req.query;
+  const { date, startDate, endDate, month, year, type, user_id, credit_status } = req.query;
   const page = parseInt(req.query.page) || 1;
   const limit = parseInt(req.query.limit) || 50; // default 50 รายการต่อหน้า
   const offset = (page - 1) * limit;
@@ -27,7 +27,10 @@ router.get('/', requireLogin, async (req, res) => {
   const params = [];
 
   // กรองตามวันที่ หรือปี/เดือน ปัจจุบันหากส่งมา
-  if (date) {
+  if (startDate && endDate) {
+    baseQuery += ` AND DATE(t.transaction_date) BETWEEN ? AND ? `;
+    params.push(startDate, endDate);
+  } else if (date) {
     baseQuery += ` AND DATE(t.transaction_date) = ? `;
     params.push(date);
   } else if (month && year) {

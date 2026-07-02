@@ -251,6 +251,130 @@ header {
   flex-grow: 1;
 }
 
+/* Summary Period Filter Bar */
+.summary-filter-bar {
+  background: var(--card-bg);
+  border: 2.5px solid var(--border-color);
+  border-radius: 20px;
+  padding: 14px 18px;
+  margin-bottom: 18px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  box-shadow: 0 4px 0 var(--border-color);
+}
+
+.summary-filter-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.summary-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 16px;
+  border-radius: 50px;
+  border: 2px solid var(--border-color);
+  background: var(--bg-color);
+  color: var(--text-muted);
+  font-family: var(--font-main);
+  font-size: 0.82rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.summary-pill:hover {
+  border-color: var(--primary-color);
+  color: var(--text-color);
+  transform: translateY(-2px);
+}
+
+.summary-pill.active {
+  background: var(--primary-color);
+  border-color: var(--primary-color);
+  color: #fff;
+  box-shadow: 0 3px 0 var(--primary-hover);
+  font-weight: 600;
+}
+
+.summary-pill:active {
+  transform: translateY(0) scale(0.95) !important;
+  box-shadow: none !important;
+  opacity: 0.85;
+}
+
+.summary-period-label {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  font-family: var(--font-main);
+  background: var(--bg-color);
+  border: 1.5px solid var(--border-color);
+  border-radius: 12px;
+  padding: 5px 12px;
+  white-space: nowrap;
+}
+
+.summary-custom-range {
+  display: none;
+  width: 100%;
+  padding-top: 10px;
+  border-top: 1.5px dashed var(--border-color);
+  margin-top: 4px;
+}
+
+.summary-custom-range.open {
+  display: block;
+}
+
+.summary-range-inputs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.summary-range-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.summary-range-field label {
+  font-family: var(--font-main);
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.summary-range-field input[type="date"] {
+  font-family: var(--font-main);
+  font-size: 0.85rem;
+  padding: 6px 10px;
+  border-radius: 10px;
+  border: 2px solid var(--border-color);
+  background: var(--input-bg);
+  color: var(--text-color);
+  cursor: pointer;
+  outline: none;
+}
+
+.summary-range-field input[type="date"]:focus {
+  border-color: var(--primary-color);
+}
+
+.summary-range-sep {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
 /* Dashboard Summary Cards */
 .summary-grid {
   display: grid;
@@ -959,9 +1083,58 @@ footer {
     padding: 0 12px;
   }
 
-  /* ซ่อนการ์ดสรุปยอดตรงด้านบนหัวของมือถือ */
+  /* ซ่อนการ์ดสรุปยอดและ filter bar ตรงด้านบนหัวของมือถือ */
+  .container > .summary-filter-bar {
+    display: none !important;
+  }
   .container > .summary-grid {
     display: none !important;
+  }
+
+  /* แสดง filter bar ภายในแท็บสรุปยอดบนมือถือ */
+  #summary-tab .summary-filter-bar {
+    display: flex !important;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 12px 14px;
+    margin-bottom: 14px;
+    margin-top: 6px;
+    border-radius: 18px;
+  }
+
+  #summary-tab .summary-filter-pills {
+    width: 100%;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+  }
+
+  #summary-tab .summary-pill {
+    flex: 1 1 calc(50% - 7px);
+    justify-content: center;
+    font-size: 0.8rem;
+    padding: 8px 10px;
+  }
+
+  #summary-tab .summary-period-label {
+    margin-left: 0;
+    width: 100%;
+    justify-content: center;
+    font-size: 0.78rem;
+  }
+
+  #summary-tab .summary-custom-range {
+    width: 100%;
+  }
+
+  #summary-tab .summary-range-inputs {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  #summary-tab .summary-range-sep {
+    text-align: center;
   }
 
   /* แสดงการ์ดสรุปยอดเป็น 1 คอลัมน์ (กว้างเต็มแนวนอน) ภายในแท็บ "สรุปยอด" */
