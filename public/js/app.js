@@ -2583,6 +2583,9 @@ function renderBudgetList(type, items) {
       </div>
       <div class="budget-item-label" title="${escapeHtml(item.label)}">${escapeHtml(item.label)}</div>
       <div class="budget-item-amount ${type}-amt">${formatCurrencyCompact(item.amount)}</div>
+      <button class="budget-item-delete" onclick="convertToRealTransaction('${type}', ${item.id}, '${escapeHtml(item.label)}', ${item.amount})" title="บันทึกเข้ารายการจริง ✅" style="margin-left: 6px; color: #55B5B4;">
+        <i class="fa-solid fa-circle-check"></i>
+      </button>
       <button class="budget-item-delete" onclick="editBudgetItem('${type}', ${item.id}, '${escapeHtml(item.label)}', ${item.amount})" title="แก้ไขรายการนี้" style="margin-left: 6px; color: ${type === 'income' ? 'var(--income-color)' : 'var(--expense-color)'};">
         <i class="fa-solid fa-pen"></i>
       </button>
@@ -2739,6 +2742,67 @@ async function deleteBudgetItem(id) {
     }
   } catch (error) {
     console.error('Error deleting budget item:', error);
+  }
+}
+
+// แปลงรายการวางแผนเข้ารายการจริง
+async function convertToRealTransaction(type, id, label, amount) {
+  const lang = localStorage.getItem('lang') || 'th';
+  
+  // หาวันที่ปัจจุบันในรูปแบบ YYYY-MM-DD
+  const today = new Date().toISOString().slice(0, 10);
+
+  // หาหมวดหมู่หลักเริ่มต้น
+  let category_id = '';
+  if (categoriesList && categoriesList.length > 0) {
+    // หาหมวดหมู่ที่มีชนิดตรงกัน
+    const matchCat = categoriesList.find(c => c.type === type);
+    if (matchCat) category_id = matchCat.id;
+  }
+
+  const payload = {
+    amount: amount,
+    type: type,
+    category_id: category_id,
+    transaction_date: today,
+    description: `[วางแผนงบ] ${label}`,
+    is_ev_charging: false,
+    ev_details: null,
+    payment_method: 'cash',
+    credit_card_name: '',
+    meal_type: null,
+    recipient: null
+  };
+
+  try {
+    // 1. เพิ่มเข้ารายการจริง
+    const resAdd = await fetch(`${basePath}/api/transactions`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    const dataAdd = await resAdd.json();
+
+    if (dataAdd.success) {
+      // 2. ลบออกจากรายการแผนงบประมาณ
+      const resDel = await fetch(`${basePath}/api/transactions/budget/plan/${id}`, {
+        method: 'DELETE'
+      });
+      const dataDel = await resDel.json();
+
+      if (dataDel.success) {
+        // 3. รีเฟรชข้อมูลทั้งสองหน้าต่าง
+        await renderBudgetPlanner();
+        await fetchTransactions();
+        await fetchSummary();
+        alert(lang === 'th' ? 'บันทึกเข้ารายการจริงเรียบร้อยแล้ว!' : 'Successfully recorded to real transactions!');
+      }
+    } else {
+      alert(dataAdd.message || (lang === 'th' ? 'เกิดข้อผิดพลาดในการบันทึก' : 'Error saving transaction.'));
+    }
+  } catch (error) {
+    console.error('Error converting plan to real transaction:', error);
+    alert(lang === 'th' ? 'ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้' : 'Connection error.');
   }
 }
 
