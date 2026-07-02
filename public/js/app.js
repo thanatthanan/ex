@@ -2583,7 +2583,7 @@ function renderBudgetList(type, items) {
       </div>
       <div class="budget-item-label" title="${escapeHtml(item.label)}">${escapeHtml(item.label)}</div>
       <div class="budget-item-amount ${type}-amt">${formatCurrencyCompact(item.amount)}</div>
-      <button class="budget-item-delete" onclick="convertToRealTransaction('${type}', ${item.id}, '${escapeHtml(item.label)}', ${item.amount})" title="บันทึกเข้ารายการจริง ✅" style="margin-left: 6px; color: #55B5B4;">
+      <button class="budget-item-delete" onclick="convertToRealTransaction('${type}', ${item.id}, '${escapeHtml(item.label)}', ${item.amount})" title="บันทึกเข้ารายการจริง ✅" style="margin-left: 6px; color: ${type === 'income' ? 'var(--income-color)' : 'var(--expense-color)'};">
         <i class="fa-solid fa-circle-check"></i>
       </button>
       <button class="budget-item-delete" onclick="editBudgetItem('${type}', ${item.id}, '${escapeHtml(item.label)}', ${item.amount})" title="แก้ไขรายการนี้" style="margin-left: 6px; color: ${type === 'income' ? 'var(--income-color)' : 'var(--expense-color)'};">
