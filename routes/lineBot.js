@@ -830,6 +830,12 @@ router.post('/webhook', async (req, res) => {
         if (event.message.type === 'text') {
           const messageText = event.message.text.trim();
 
+          // ตรวจสอบคำสั่งขอลิงค์ URL
+          if (/^(ลิงค์|ลิงก์|ลิงค|url|link|ขอลิงค์|ขอลิงก์|ขอลิงค|ขอ\s*url|ขอ\s*link)$/i.test(messageText)) {
+            await sendReplyMessageToLine(token, replyToken, 'URL : https://apphub2025.com/exapp/');
+            continue;
+          }
+
           // ตรวจสอบคีย์เวิร์ดคำสั่งคู่มือการใช้งาน
           if (messageText === 'วิธีใช้' || messageText === 'ช่วยเหลือ' || messageText.toLowerCase() === 'help' || messageText === 'เมนู') {
             const helpMsg = 
