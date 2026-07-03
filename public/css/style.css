@@ -1806,7 +1806,95 @@ footer {
 
 @media (max-width: 900px) {
   .budget-layout {
+    display: grid;
     grid-template-columns: 1fr;
+    gap: 16px;
+  }
+  .budget-form-col, .budget-summary-col {
+    display: contents;
+  }
+  #budgetResultCard {
+    order: 1;
+  }
+  .income-form-card {
+    order: 2;
+  }
+  .expense-form-card {
+    order: 3;
+    margin-top: 0 !important;
+  }
+  #budgetIncomeListCard {
+    order: 4;
+    margin-top: 0 !important;
+  }
+  #budgetExpenseListCard {
+    order: 5;
+    margin-top: 0 !important;
+  }
+}
+
+@media (max-width: 600px) {
+  .budget-planner-header {
+    flex-direction: column;
+    align-items: stretch;
+    text-align: center;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .budget-header-left h2 {
+    font-size: 1.3rem !important;
+    justify-content: center;
+  }
+  .budget-header-right button {
+    width: 100% !important;
+    justify-content: center;
+  }
+  .budget-form-card {
+    padding: 16px !important;
+    border-radius: 20px !important;
+  }
+  .budget-result-card {
+    padding: 18px 16px 14px !important;
+    border-radius: 20px !important;
+  }
+  .budget-result-inner {
+    flex-direction: column;
+    text-align: center;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .budget-result-icon {
+    font-size: 2.2rem;
+  }
+  .budget-result-amount {
+    font-size: 1.8rem;
+  }
+  .budget-result-stats {
+    gap: 8px;
+  }
+  .budget-stat-pill {
+    padding: 6px 10px;
+    font-size: 0.8rem;
+    min-width: 100px;
+  }
+  .budget-item-row {
+    padding: 8px 10px !important;
+    border-radius: 12px !important;
+    gap: 8px !important;
+  }
+  .budget-item-icon {
+    width: 30px;
+    height: 30px;
+    font-size: 0.85rem;
+  }
+  .budget-item-label {
+    font-size: 0.85rem;
+  }
+  .budget-item-amount {
+    font-size: 0.85rem;
+  }
+  .budget-item-delete {
+    padding: 2px 4px;
   }
 }
 
