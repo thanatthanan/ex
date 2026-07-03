@@ -373,42 +373,53 @@ app.get('/', (req, res) => {
       await db.query("ALTER TABLE `categories` ADD COLUMN `name_en` VARCHAR(100) DEFAULT NULL");
       await db.query("ALTER TABLE `categories` ADD COLUMN `parent_category_en` VARCHAR(100) DEFAULT NULL");
       console.log("✅ เพิ่มคอลัมน์ name_en และ parent_category_en ในตาราง categories สำเร็จ");
-      
-      // อัปเดตข้อมูลภาษาอังกฤษให้กับหมวดหมู่เริ่มต้นดั้งเดิม
-      const defaultTranslations = {
-        'เงินเดือน/รายได้หลัก': ['Salary / Primary Income', 'Primary Income 💼'],
-        'ธุรกิจส่วนตัว/ขายของ': ['Business / Sales', 'Primary Income 💼'],
-        'เงินปันผล/ดอกเบี้ย': ['Dividends / Interest', 'Other Income 💸'],
-        'รายได้เสริมอื่นๆ': ['Other Income', 'Other Income 💸'],
-        'ค่าบ้าน': ['Rent / Mortgage', 'Housing & Utilities 🏠'],
-        'ค่าเดินทาง': ['Travel / Commute', 'Travel & Vehicles 🚗'],
-        'น้ำมันรถ': ['Fuel / Gas', 'Travel & Vehicles 🚗'],
-        'ชาร์จไฟรถ EV ⚡': ['EV Charging ⚡', 'Travel & Vehicles 🚗'],
-        'ค่าอาหารและเครื่องดื่ม': ['Food & Drinks', 'Food & Drinks 🍔'],
-        'ค่าน้ำประปา': ['Water Bill', 'Housing & Utilities 🏠'],
-        'ค่าไฟฟ้า': ['Electricity Bill', 'Housing & Utilities 🏠'],
-        'อินเทอร์เน็ตมือถือ': ['Mobile Data Bill', 'Housing & Utilities 🏠'],
-        'อินเทอร์เน็ตบ้าน': ['Home Internet Bill', 'Housing & Utilities 🏠'],
-        'ของใช้ในบ้าน': ['Household Goods', 'Home & Family 🏠'],
-        'ให้ครอบครัว': ['Family Allowance', 'Home & Family 🏠'],
-        'เงินออม / กองทุน 💰': ['Savings / Funds 💰', 'Finance, Savings & Insurance 💰'],
-        'ประกัน / ประกันสังคม 🛡️': ['Insurance / Social Security 🛡️', 'Finance, Savings & Insurance 💰'],
-        'ชำระบัตรเครดิต/สินเชื่อ 💳': ['Credit Card / Loan Payment 💳', 'Finance, Savings & Insurance 💰'],
-        'ค่าใช้จ่ายดูแลสุขภาพ': ['Healthcare', 'Health & Education 🏥'],
-        'การศึกษา/เล่าเรียน': ['Education', 'Health & Education 🏥'],
-        'ความบันเทิง': ['Entertainment', 'Entertainment, Taxes & Others ⚙️'],
-        'ช้อปปิ้ง': ['Shopping', 'Entertainment, Taxes & Others ⚙️'],
-        'ภาษี 📝': ['Taxes 📝', 'Entertainment, Taxes & Others ⚙️'],
-        'รายจ่ายอื่นๆ ⚙️': ['Other Expenses ⚙️', 'Entertainment, Taxes & Others ⚙️']
-      };
+    }
+    
+    // อัปเดตข้อมูลภาษาอังกฤษให้กับหมวดหมู่เริ่มต้นดั้งเดิม (รันทุกครั้งที่สตาร์ทเพื่ออัปเดตคำแปลใหม่ๆ)
+    const defaultTranslations = {
+      'เงินเดือน/รายได้หลัก': ['Salary / Primary Income', 'Primary Income 💼'],
+      'ธุรกิจส่วนตัว/ขายของ': ['Business / Sales', 'Primary Income 💼'],
+      'เงินปันผล/ดอกเบี้ย': ['Dividends / Interest', 'Other Income 💸'],
+      'รายได้เสริมอื่นๆ': ['Other Income', 'Other Income 💸'],
+      'ค่าบ้าน': ['Rent / Mortgage', 'Housing & Utilities 🏠'],
+      'ค่าเดินทาง': ['Travel / Commute', 'Travel & Vehicles 🚗'],
+      'น้ำมันรถ': ['Fuel / Gas', 'Travel & Vehicles 🚗'],
+      'ชาร์จไฟรถ EV ⚡': ['EV Charging ⚡', 'Travel & Vehicles 🚗'],
+      'ค่าอาหารและเครื่องดื่ม': ['Food & Drinks', 'Food & Drinks 🍔'],
+      'ค่าน้ำประปา': ['Water Bill', 'Housing & Utilities 🏠'],
+      'ค่าไฟฟ้า': ['Electricity Bill', 'Housing & Utilities 🏠'],
+      'อินเทอร์เน็ตมือถือ': ['Mobile Data Bill', 'Housing & Utilities 🏠'],
+      'อินเทอร์เน็ตบ้าน': ['Home Internet Bill', 'Housing & Utilities 🏠'],
+      'ของใช้ในบ้าน': ['Household Goods', 'Home & Family 🏠'],
+      'ให้ครอบครัว': ['Family Allowance', 'Home & Family 🏠'],
+      'เงินออม / กองทุน 💰': ['Savings / Funds 💰', 'Finance, Savings & Insurance 💰'],
+      'ประกัน / ประกันสังคม 🛡️': ['Insurance / Social Security 🛡️', 'Finance, Savings & Insurance 💰'],
+      'ชำระบัตรเครดิต/สินเชื่อ 💳': ['Credit Card / Loan Payment 💳', 'Finance, Savings & Insurance 💰'],
+      'ค่าใช้จ่ายดูแลสุขภาพ': ['Healthcare', 'Health & Education 🏥'],
+      'การศึกษา/เล่าเรียน': ['Education', 'Health & Education 🏥'],
+      'ความบันเทิง': ['Entertainment', 'Entertainment, Taxes & Others ⚙️'],
+      'ช้อปปิ้ง': ['Shopping', 'Entertainment, Taxes & Others ⚙️'],
+      'ภาษี 📝': ['Taxes 📝', 'Entertainment, Taxes & Others ⚙️'],
+      'รายจ่ายอื่นๆ ⚙️': ['Other Expenses ⚙️', 'Entertainment, Taxes & Others ⚙️'],
+      'ของหวาน / ขนม / คาเฟ่': ['Desserts / Snacks / Cafe', 'Food & Drinks 🍔'],
+      'เครื่องดื่ม / กาแฟ': ['Drinks / Coffee', 'Food & Drinks 🍔'],
+      'สังสรรค์ / ปาร์ตี้': ['Socializing / Parties', 'Food & Drinks 🍔'],
+      'ค่าทางด่วน': ['Tolls / Expressway', 'Travel & Vehicles 🚗'],
+      'บำรุงรักษา': ['Maintenance', 'Travel & Vehicles 🚗'],
+      'ของหวาน': ['Desserts', 'Food & Drinks 🍔'],
+      'เครื่องดื่ม': ['Drinks / Beverages', 'Food & Drinks 🍔'],
+      'สังสรรค์': ['Socializing / Parties', 'Food & Drinks 🍔'],
+      'ของใช้ส่วนตัว': ['Personal Care / Items', 'Home & Family 🏠'],
+      'สัตว์เลี้ยง': ['Pets', 'Home & Family 🏠'],
+      'ค่าบริการรายเดือน': ['Monthly Service Fee', 'Housing & Utilities 🏠'],
+      'ของหวาน / ขนม': ['Desserts / Snacks', 'Food & Drinks 🍔']
+    };
 
-      for (const [thName, [enName, parentEn]] of Object.entries(defaultTranslations)) {
-        await db.query(
-          "UPDATE `categories` SET `name_en` = ?, `parent_category_en` = ? WHERE `name` = ?",
-          [enName, parentEn, thName]
-        );
-      }
-      console.log("✅ อัปเดตคำแปลเริ่มต้นในฐานข้อมูลสำเร็จ");
+    for (const [thName, [enName, parentEn]] of Object.entries(defaultTranslations)) {
+      await db.query(
+        "UPDATE `categories` SET `name_en` = ?, `parent_category_en` = ? WHERE `name` = ? AND (`name_en` IS NULL OR `name_en` = '')",
+        [enName, parentEn, thName]
+      );
     }
   } catch (error) {
     console.error("❌ เกิดข้อผิดพลาดในการตรวจสอบ/อัปเดตตาราง categories:", error);

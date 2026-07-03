@@ -450,6 +450,9 @@ const categoryTranslations = {
     'ของใช้ส่วนตัว': 'Personal Care / Items',
     'สัตว์เลี้ยง': 'Pets',
     'ค่าบริการรายเดือน': 'Monthly Service Fee',
-    'ของหวาน / ขนม': 'Desserts / Snacks'
+    'ของหวาน / ขนม': 'Desserts / Snacks',
+    'ของหวาน / ขนม / คาเฟ่': 'Desserts / Snacks / Cafe',
+    'เครื่องดื่ม / กาแฟ': 'Drinks / Coffee',
+    'สังสรรค์ / ปาร์ตี้': 'Socializing / Parties'
   }
 };
