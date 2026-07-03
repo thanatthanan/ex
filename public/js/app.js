@@ -122,6 +122,9 @@ function applyLanguage(lang) {
       searchInput.value = `${parentText} ➔ ${getCategoryName(category.name, category.name_en)}`;
     }
   }
+
+  // Populate budget category selects
+  populateBudgetCategorySelects();
 }
 
 function getCategoryName(catName, catNameEn = null) {
@@ -133,6 +136,57 @@ function getCategoryName(catName, catNameEn = null) {
     }
   }
   return catName;
+}
+
+function getBudgetLabelTranslation(label) {
+  if (!categoriesList || categoriesList.length === 0) return label;
+  const category = categoriesList.find(c => c.name === label || c.name_en === label);
+  if (category) {
+    return getCategoryName(category.name, category.name_en);
+  }
+  return label;
+}
+
+function populateBudgetCategorySelects() {
+  const incomeSelect = document.getElementById('budgetIncomeLabel');
+  const expenseSelect = document.getElementById('budgetExpenseLabel');
+  if (!incomeSelect || !expenseSelect || !categoriesList || categoriesList.length === 0) return;
+
+  const lang = localStorage.getItem('lang') || 'th';
+
+  const selectedIncome = incomeSelect.value;
+  const selectedExpense = expenseSelect.value;
+
+  incomeSelect.innerHTML = '';
+  expenseSelect.innerHTML = '';
+
+  const incomePlaceholder = document.createElement('option');
+  incomePlaceholder.value = '';
+  incomePlaceholder.textContent = lang === 'th' ? '-- เลือกรายการรายรับ --' : '-- Select Income Item --';
+  incomeSelect.appendChild(incomePlaceholder);
+
+  const expensePlaceholder = document.createElement('option');
+  expensePlaceholder.value = '';
+  expensePlaceholder.textContent = lang === 'th' ? '-- เลือกรายการรายจ่าย --' : '-- Select Expense Item --';
+  expenseSelect.appendChild(expensePlaceholder);
+
+  categoriesList.forEach(cat => {
+    const option = document.createElement('option');
+    option.value = cat.name;
+    
+    const displayName = getCategoryName(cat.name, cat.name_en);
+    const parentName = cat.parent_category ? getCategoryName(cat.parent_category, cat.parent_category_en) : '';
+    option.textContent = parentName ? `${parentName} ➔ ${displayName}` : displayName;
+
+    if (cat.type === 'income') {
+      incomeSelect.appendChild(option);
+    } else if (cat.type === 'expense') {
+      expenseSelect.appendChild(option);
+    }
+  });
+
+  if (selectedIncome) incomeSelect.value = selectedIncome;
+  if (selectedExpense) expenseSelect.value = selectedExpense;
 }
 
 function getUserDisplayName(user) {
@@ -461,6 +515,7 @@ async function fetchCategories() {
     if (data.success) {
       categoriesList = data.categories;
       populateCategoryDropdown();
+      populateBudgetCategorySelects();
     }
   } catch (e) {
     console.error('Error fetching categories:', e);
@@ -2604,7 +2659,7 @@ function renderBudgetList(type, items) {
       <div class="budget-item-icon ${type}-icon">
         <i class="fa-solid ${type === 'income' ? 'fa-arrow-trend-up' : 'fa-arrow-trend-down'}"></i>
       </div>
-      <div class="budget-item-label" title="${escapeHtml(item.label)}">${escapeHtml(item.label)}</div>
+      <div class="budget-item-label" title="${escapeHtml(getBudgetLabelTranslation(item.label))}">${escapeHtml(getBudgetLabelTranslation(item.label))}</div>
       <div class="budget-item-amount ${type}-amt">${formatCurrencyCompact(item.amount)}</div>
       <button class="budget-item-delete" onclick="convertToRealTransaction('${type}', ${item.id}, '${escapeHtml(item.label)}', ${item.amount})" title="บันทึกเข้ารายการจริง ✅" style="margin-left: 6px; color: ${type === 'income' ? 'var(--income-color)' : 'var(--expense-color)'};">
         <i class="fa-solid fa-circle-check"></i>
@@ -2714,8 +2769,36 @@ function editBudgetItem(type, id, label, amount) {
   if (modal && typeInput && indexInput && labelInput && amountInput) {
     typeInput.value = type;
     indexInput.value = id;
-    labelInput.value = label;
     amountInput.value = amount;
+
+    // Populate select options based on type
+    if (labelInput.tagName === 'SELECT') {
+      const lang = localStorage.getItem('lang') || 'th';
+      labelInput.innerHTML = '';
+
+      // Add a placeholder/default
+      const placeholder = document.createElement('option');
+      placeholder.value = '';
+      placeholder.textContent = type === 'income' 
+        ? (lang === 'th' ? '-- เลือกรายการรายรับ --' : '-- Select Income Item --')
+        : (lang === 'th' ? '-- เลือกรายการรายจ่าย --' : '-- Select Expense Item --');
+      labelInput.appendChild(placeholder);
+
+      categoriesList.forEach(cat => {
+        if (cat.type === type) {
+          const option = document.createElement('option');
+          option.value = cat.name;
+          
+          const displayName = getCategoryName(cat.name, cat.name_en);
+          const parentName = cat.parent_category ? getCategoryName(cat.parent_category, cat.parent_category_en) : '';
+          option.textContent = parentName ? `${parentName} ➔ ${displayName}` : displayName;
+          
+          labelInput.appendChild(option);
+        }
+      });
+    }
+
+    labelInput.value = label;
     modal.style.display = 'flex';
   }
 }
@@ -2784,8 +2867,8 @@ function convertToRealTransaction(type, id, label, amount) {
     const descP = document.getElementById('convertBudgetModalDesc');
     if (descP) {
       descP.innerHTML = lang === 'th'
-        ? `รายการ <strong>"${escapeHtml(label)}"</strong> จำนวน <strong>${formatCurrencyCompact(amount)} ฿</strong> จะถูกย้ายเข้ารายการจริงและนำออกจากแผน`
-        : `Item <strong>"${escapeHtml(label)}"</strong> amount <strong>${formatCurrencyCompact(amount)} ฿</strong> will be recorded to real transactions and removed from plans.`;
+        ? `รายการ <strong>"${escapeHtml(getBudgetLabelTranslation(label))}"</strong> จำนวน <strong>${formatCurrencyCompact(amount)} ฿</strong> จะถูกย้ายเข้ารายการจริงและนำออกจากแผน`
+        : `Item <strong>"${escapeHtml(getBudgetLabelTranslation(label))}"</strong> amount <strong>${formatCurrencyCompact(amount)} ฿</strong> will be recorded to real transactions and removed from plans.`;
     }
 
     modal.style.display = 'flex';
@@ -2813,8 +2896,13 @@ async function executeConvertBudgetToReal() {
   // หาหมวดหมู่หลักเริ่มต้น
   let category_id = '';
   if (categoriesList && categoriesList.length > 0) {
-    const matchCat = categoriesList.find(c => c.type === type);
-    if (matchCat) category_id = matchCat.id;
+    const matchCat = categoriesList.find(c => (c.name === label || c.name_en === label) && c.type === type);
+    if (matchCat) {
+      category_id = matchCat.id;
+    } else {
+      const fallbackCat = categoriesList.find(c => c.type === type);
+      if (fallbackCat) category_id = fallbackCat.id;
+    }
   }
 
   const payload = {

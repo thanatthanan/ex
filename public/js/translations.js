@@ -453,6 +453,11 @@ const categoryTranslations = {
     'ของหวาน / ขนม': 'Desserts / Snacks',
     'ของหวาน / ขนม / คาเฟ่': 'Desserts / Snacks / Cafe',
     'เครื่องดื่ม / กาแฟ': 'Drinks / Coffee',
-    'สังสรรค์ / ปาร์ตี้': 'Socializing / Parties'
+    'สังสรรค์ / ปาร์ตี้': 'Socializing / Parties',
+    'ค่าทางด่วน / ค่าจอดรถ': 'Tolls / Parking Fees',
+    'บำรุงรักษารถ / ล้างรถ': 'Car Maintenance / Car Wash',
+    'ค่าบริการรายเดือน (Subscriptions)': 'Monthly Subscriptions',
+    'ราจ่ายอื่นๆ ⚙️': 'Other Expenses ⚙️',
+    'อาหร & เครื่องดื่ม 🍔': 'Food & Drinks 🍔'
   }
 };
