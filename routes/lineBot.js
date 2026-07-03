@@ -254,7 +254,16 @@ async function generateMonthlySummaryReport() {
   const year = today.getFullYear();
   const month = today.getMonth() + 1; // 1-indexed
 
-  // 1. ดึงข้อมูลรายรับ/รายจ่าย แยกประเภทของเดือนนี้
+  // 1. ดึงยอดคงเหลือทั้งหมด (All-time overall balance)
+  const [overallRows] = await db.query(`
+    SELECT 
+      SUM(CASE WHEN type = 'income' THEN amount ELSE 0 END) as totalIncome,
+      SUM(CASE WHEN type = 'expense' AND payment_method != 'credit' THEN amount ELSE 0 END) as totalExpense
+    FROM transactions
+  `);
+  const overallBalance = (parseFloat(overallRows[0].totalIncome) || 0) - (parseFloat(overallRows[0].totalExpense) || 0);
+
+  // 2. ดึงข้อมูลรายรับ/รายจ่าย แยกประเภทของเดือนนี้
   const [rows] = await db.query(`
     SELECT t.amount, t.type, c.name as category_name, u.display_name
     FROM transactions t
@@ -266,7 +275,11 @@ async function generateMonthlySummaryReport() {
   const monthStr = today.toLocaleDateString('th-TH', { month: 'long', year: 'numeric' });
 
   if (rows.length === 0) {
-    return `📊 สรุปการเงินประจำเดือน\n📅 ประจำเดือน: ${monthStr}\n\n🌸 เดือนนี้ยังไม่มีรายการเงินบันทึกเข้ามาเลยจ้า!`;
+    let msg = `📊 สรุปการเงินประจำเดือน\n📅 ประจำเดือน: ${monthStr}\n\n`;
+    msg += `🌸 เดือนนี้ยังไม่มีรายการเงินบันทึกเข้ามาเลยจ้า!\n\n`;
+    msg += `🏡 ภาพรวมสะสมของบ้านเรา:\n`;
+    msg += `  - เงินคงเหลือทั้งหมด: ${overallBalance.toLocaleString('th-TH')} บาท 🐷`;
+    return msg;
   }
 
   let totalIncome = 0;
@@ -292,6 +305,8 @@ async function generateMonthlySummaryReport() {
   msg += `  - รายรับสะสม: ${totalIncome.toLocaleString('th-TH')} บาท 💰\n`;
   msg += `  - รายจ่ายสะสม: ${totalExpense.toLocaleString('th-TH')} บาท 💸\n`;
   msg += `  - ยอดสุทธิสะสม: ${net >= 0 ? '+' : ''}${net.toLocaleString('th-TH')} บาท\n\n`;
+  msg += `🏡 ภาพรวมสะสมของบ้านเรา:\n`;
+  msg += `  - เงินคงเหลือทั้งหมด: ${overallBalance.toLocaleString('th-TH')} บาท 🐷\n\n`;
 
   if (Object.keys(categories).length > 0) {
     msg += `🛒 รายจ่ายแยกตามหมวดหมู่:\n`;
@@ -832,7 +847,7 @@ router.post('/webhook', async (req, res) => {
 
           // ตรวจสอบคำสั่งขอลิงค์ URL
           if (/^(ลิงค์|ลิงก์|ลิงค|url|link|ขอลิงค์|ขอลิงก์|ขอลิงค|ขอ\s*url|ขอ\s*link)$/i.test(messageText)) {
-            await sendReplyMessageToLine(token, replyToken, 'URL : https://apphub2025.com/exapp/');
+            await sendReplyMessageToLine(token, replyToken, 'https://apphub2025.com/exapp/');
             continue;
           }
 
