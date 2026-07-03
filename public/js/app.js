@@ -2542,7 +2542,9 @@ function initBudgetPlanner() {
   const yearDisplay = lang === 'th' ? year + 543 : year;
   const label = document.getElementById('budgetMonthLabel');
   if (label) {
-    label.textContent = `📅 วางแผนสำหรับเดือน ${monthName} ${yearDisplay}`;
+    label.textContent = lang === 'th'
+      ? `📅 วางแผนสำหรับเดือน ${monthName} ${yearDisplay}`
+      : `📅 Planning for ${monthName} ${yearDisplay}`;
   }
 
   renderBudgetPlanner();
@@ -2567,12 +2569,17 @@ function renderBudgetList(type, items) {
   const countEl = document.getElementById(type === 'income' ? 'budgetIncomeCount' : 'budgetExpenseCount');
   if (!listEl) return;
 
-  if (countEl) countEl.textContent = `${items.length} รายการ`;
+  const lang = localStorage.getItem('lang') || 'th';
+
+  if (countEl) {
+    countEl.textContent = lang === 'th' ? `${items.length} รายการ` : `${items.length} items`;
+  }
 
   if (items.length === 0) {
-    listEl.innerHTML = type === 'income'
-      ? '<p class="budget-empty-hint"><i class="fa-solid fa-inbox"></i> ยังไม่มีรายรับที่วางแผนไว้</p>'
-      : '<p class="budget-empty-hint"><i class="fa-solid fa-inbox"></i> ยังไม่มีรายจ่ายที่วางแผนไว้</p>';
+    const hint = type === 'income'
+      ? (translations[lang]?.budget_no_income || 'ยังไม่มีรายรับที่วางแผนไว้')
+      : (translations[lang]?.budget_no_expense || 'ยังไม่มีรายจ่ายที่วางแผนไว้');
+    listEl.innerHTML = `<p class="budget-empty-hint"><i class="fa-solid fa-inbox"></i> ${hint}</p>`;
     return;
   }
 

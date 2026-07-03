@@ -63,16 +63,16 @@
     <div class="summary-filter-bar" id="summaryFilterBar">
       <div class="summary-filter-pills">
         <button class="summary-pill active" id="summaryPill_today" onclick="setSummaryPeriod('today')">
-          <i class="fa-solid fa-sun"></i> วันนี้
+          <i class="fa-solid fa-sun"></i> <span data-i18n="filter_today">วันนี้</span>
         </button>
         <button class="summary-pill" id="summaryPill_week" onclick="setSummaryPeriod('week')">
-          <i class="fa-solid fa-calendar-week"></i> สัปดาห์นี้
+          <i class="fa-solid fa-calendar-week"></i> <span data-i18n="filter_week">สัปดาห์นี้</span>
         </button>
         <button class="summary-pill" id="summaryPill_month" onclick="setSummaryPeriod('month')">
-          <i class="fa-solid fa-calendar-days"></i> เดือนนี้
+          <i class="fa-solid fa-calendar-days"></i> <span data-i18n="filter_month">เดือนนี้</span>
         </button>
         <button class="summary-pill" id="summaryPill_custom" onclick="setSummaryPeriod('custom')">
-          <i class="fa-solid fa-sliders"></i> กำหนดเอง
+          <i class="fa-solid fa-sliders"></i> <span data-i18n="filter_custom">กำหนดเอง</span>
         </button>
       </div>
       <div class="summary-period-label" id="summaryPeriodLabel">
@@ -83,12 +83,12 @@
       <div class="summary-custom-range" id="summaryCustomRange">
         <div class="summary-range-inputs">
           <div class="summary-range-field">
-            <label><i class="fa-regular fa-calendar"></i> จาก</label>
+            <label><i class="fa-regular fa-calendar"></i> <span data-i18n="filter_from">จาก</span></label>
             <input type="date" id="summaryStartDate" onchange="fetchSummary()">
           </div>
           <div class="summary-range-sep"><i class="fa-solid fa-arrow-right"></i></div>
           <div class="summary-range-field">
-            <label><i class="fa-regular fa-calendar"></i> ถึง</label>
+            <label><i class="fa-regular fa-calendar"></i> <span data-i18n="filter_to">ถึง</span></label>
             <input type="date" id="summaryEndDate" onchange="fetchSummary()">
           </div>
         </div>
@@ -141,7 +141,7 @@
       <button class="tab-btn" onclick="switchTab('analytics-tab')"><i class="fa-solid fa-chart-pie"></i> <span data-i18n="tab_analytics">กราฟวิเคราะห์</span></button>
       <button class="tab-btn" onclick="switchTab('credit-tab')"><i class="fa-solid fa-credit-card"></i> <span data-i18n="tab_credit">บัตรเครดิต 💳</span></button>
       <button class="tab-btn" onclick="switchTab('ev-tab')"><i class="fa-solid fa-car-battery"></i> <span data-i18n="tab_ev">ชาร์จรถไฟฟ้า ⚡</span></button>
-      <button class="tab-btn" onclick="switchTab('budget-tab')"><i class="fa-solid fa-crystal-ball"></i> <span>วางแผนเดือนหน้า 🔮</span></button>
+      <button class="tab-btn" onclick="switchTab('budget-tab')"><i class="fa-solid fa-crystal-ball"></i> <span data-i18n="tab_budget">วางแผนเดือนหน้า 🔮</span></button>
     </div>
 
     <!-- Tab 1: Transactions Page (Desktop only container) -->
@@ -498,13 +498,13 @@
         <div class="budget-header-left">
           <h2 class="card-title" style="margin-bottom: 6px; font-size: 1.5rem;">
             <i class="fa-solid fa-wand-magic-sparkles" style="color: #A78BFA;"></i>
-            วางแผนเดือนหน้า
+            <span data-i18n="budget_title">วางแผนเดือนหน้า</span>
           </h2>
           <p id="budgetMonthLabel" style="color: var(--text-muted); font-size: 0.9rem;">กำลังโหลด...</p>
         </div>
         <div class="budget-header-right">
           <button type="button" class="btn-cute" onclick="clearBudgetPlan()" style="width: auto; padding: 8px 18px; font-size: 0.9rem; background: var(--expense-color); box-shadow: 0 3px 0 #e57982; margin-top: 0;">
-            <i class="fa-solid fa-trash"></i> ล้างทั้งหมด
+            <i class="fa-solid fa-trash"></i> <span data-i18n="budget_btn_clear">ล้างทั้งหมด</span>
           </button>
         </div>
       </div>
@@ -515,36 +515,36 @@
           <!-- Add Income -->
           <form class="cute-card budget-form-card income-form-card" onsubmit="event.preventDefault(); addBudgetItem('income');">
             <h3 class="card-title" style="color: var(--income-color); font-size: 1.1rem;">
-              <i class="fa-solid fa-circle-plus"></i> เพิ่มรายรับเดือนหน้า
+              <i class="fa-solid fa-circle-plus"></i> <span data-i18n="budget_add_income_title">เพิ่มรายรับเดือนหน้า</span>
             </h3>
             <div class="form-group">
-              <label><i class="fa-solid fa-tag"></i> ชื่อรายการ</label>
-              <input type="text" id="budgetIncomeLabel" class="form-control" placeholder="เช่น เงินเดือน, โบนัส, ค่าเช่า...">
+              <label><i class="fa-solid fa-tag"></i> <span data-i18n="budget_item_name">ชื่อรายการ</span></label>
+              <input type="text" id="budgetIncomeLabel" class="form-control" data-i18n-placeholder="placeholder_budget_income" placeholder="เช่น เงินเดือน, โบนัส, ค่าเช่า...">
             </div>
             <div class="form-group">
-              <label><i class="fa-solid fa-money-bill-wave"></i> จำนวนเงิน (บาท)</label>
-              <input type="number" id="budgetIncomeAmount" class="form-control" placeholder="0.00" step="0.01" min="0.01">
+              <label><i class="fa-solid fa-money-bill-wave"></i> <span data-i18n="budget_amount">จำนวนเงิน (บาท)</span></label>
+              <input type="number" id="budgetIncomeAmount" class="form-control" data-i18n-placeholder="placeholder_amount" placeholder="0.00" step="0.01" min="0.01">
             </div>
             <button type="submit" class="btn-cute" style="background: var(--income-color); box-shadow: 0 4px 0 #4FA5A4; font-size: 1rem;">
-              <i class="fa-solid fa-plus"></i> เพิ่มรายรับ
+              <i class="fa-solid fa-plus"></i> <span data-i18n="budget_btn_add_income">เพิ่มรายรับ</span>
             </button>
           </form>
 
           <!-- Add Expense -->
           <form class="cute-card budget-form-card expense-form-card" style="margin-top: 20px;" onsubmit="event.preventDefault(); addBudgetItem('expense');">
             <h3 class="card-title" style="color: var(--expense-color); font-size: 1.1rem;">
-              <i class="fa-solid fa-circle-minus"></i> เพิ่มรายจ่ายเดือนหน้า
+              <i class="fa-solid fa-circle-minus"></i> <span data-i18n="budget_add_expense_title">เพิ่มรายจ่ายเดือนหน้า</span>
             </h3>
             <div class="form-group">
-              <label><i class="fa-solid fa-tag"></i> ชื่อรายการ</label>
-              <input type="text" id="budgetExpenseLabel" class="form-control" placeholder="เช่น ค่าเช่า, ค่าผ่อนรถ, ค่าไฟ...">
+              <label><i class="fa-solid fa-tag"></i> <span data-i18n="budget_item_name">ชื่อรายการ</span></label>
+              <input type="text" id="budgetExpenseLabel" class="form-control" data-i18n-placeholder="placeholder_budget_expense" placeholder="เช่น ค่าเช่า, ค่าผ่อนรถ, ค่าไฟ...">
             </div>
             <div class="form-group">
-              <label><i class="fa-solid fa-money-bill-wave"></i> จำนวนเงิน (บาท)</label>
-              <input type="number" id="budgetExpenseAmount" class="form-control" placeholder="0.00" step="0.01" min="0.01">
+              <label><i class="fa-solid fa-money-bill-wave"></i> <span data-i18n="budget_amount">จำนวนเงิน (บาท)</span></label>
+              <input type="number" id="budgetExpenseAmount" class="form-control" data-i18n-placeholder="placeholder_amount" placeholder="0.00" step="0.01" min="0.01">
             </div>
             <button type="submit" class="btn-cute" style="background: var(--expense-color); box-shadow: 0 4px 0 #e57982; font-size: 1rem;">
-              <i class="fa-solid fa-plus"></i> เพิ่มรายจ่าย
+              <i class="fa-solid fa-plus"></i> <span data-i18n="budget_btn_add_expense">เพิ่มรายจ่าย</span>
             </button>
           </form>
         </div>
@@ -556,26 +556,26 @@
             <div class="budget-result-inner">
               <div class="budget-result-icon">🔮</div>
               <div class="budget-result-text">
-                <p class="budget-result-label">คาดว่าจะเหลือใช้เดือนหน้า</p>
+                <p class="budget-result-label" data-i18n="budget_estimated_label">คาดว่าจะเหลือใช้เดือนหน้า</p>
                 <p class="budget-result-amount" id="budgetNetAmount">0.00 ฿</p>
               </div>
             </div>
             <div class="budget-result-stats">
               <div class="budget-stat-pill income-pill">
                 <i class="fa-solid fa-arrow-trend-up"></i>
-                <span>รายรับ</span>
+                <span data-i18n="budget_income_pill">รายรับ</span>
                 <strong id="budgetTotalIncome">0.00 ฿</strong>
               </div>
               <div class="budget-stat-pill expense-pill">
                 <i class="fa-solid fa-arrow-trend-down"></i>
-                <span>รายจ่าย</span>
+                <span data-i18n="budget_expense_pill">รายจ่าย</span>
                 <strong id="budgetTotalExpense">0.00 ฿</strong>
               </div>
             </div>
             <!-- Progress bar -->
             <div class="budget-progress-wrap">
               <div class="budget-progress-label">
-                <span>สัดส่วนรายจ่าย</span>
+                <span data-i18n="budget_ratio_label">สัดส่วนรายจ่าย</span>
                 <span id="budgetExpenseRatio">0%</span>
               </div>
               <div class="budget-progress-bar">
@@ -587,22 +587,22 @@
           <!-- Income List -->
           <div class="cute-card" id="budgetIncomeListCard" style="margin-top: 20px;">
             <h3 class="card-title" style="color: var(--income-color); font-size: 1rem;">
-              <i class="fa-solid fa-wallet"></i> รายการรายรับ
+              <i class="fa-solid fa-wallet"></i> <span data-i18n="budget_income_list_title">รายการรายรับ</span>
               <span class="budget-item-count" id="budgetIncomeCount">0 รายการ</span>
             </h3>
             <div id="budgetIncomeList" class="budget-item-list">
-              <p class="budget-empty-hint"><i class="fa-solid fa-inbox"></i> ยังไม่มีรายรับที่วางแผนไว้</p>
+              <p class="budget-empty-hint"><i class="fa-solid fa-inbox"></i> <span data-i18n="budget_no_income">ยังไม่มีรายรับที่วางแผนไว้</span></p>
             </div>
           </div>
 
           <!-- Expense List -->
           <div class="cute-card" id="budgetExpenseListCard" style="margin-top: 20px;">
             <h3 class="card-title" style="color: var(--expense-color); font-size: 1rem;">
-              <i class="fa-solid fa-shopping-bag"></i> รายการรายจ่าย
+              <i class="fa-solid fa-shopping-bag"></i> <span data-i18n="budget_expense_list_title">รายการรายจ่าย</span>
               <span class="budget-item-count" id="budgetExpenseCount">0 รายการ</span>
             </h3>
             <div id="budgetExpenseList" class="budget-item-list">
-              <p class="budget-empty-hint"><i class="fa-solid fa-inbox"></i> ยังไม่มีรายจ่ายที่วางแผนไว้</p>
+              <p class="budget-empty-hint"><i class="fa-solid fa-inbox"></i> <span data-i18n="budget_no_expense">ยังไม่มีรายจ่ายที่วางแผนไว้</span></p>
             </div>
           </div>
         </div>
