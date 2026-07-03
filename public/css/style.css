@@ -1870,12 +1870,14 @@ footer {
     font-size: 1.8rem;
   }
   .budget-result-stats {
+    flex-direction: column;
     gap: 8px;
   }
   .budget-stat-pill {
-    padding: 6px 10px;
-    font-size: 0.8rem;
-    min-width: 100px;
+    padding: 8px 12px;
+    font-size: 0.85rem;
+    min-width: 0 !important;
+    width: 100%;
   }
   .budget-item-row {
     padding: 8px 10px !important;
