@@ -110,6 +110,18 @@ function applyLanguage(lang) {
   if (confirmNewPassword) {
     confirmNewPassword.setAttribute('placeholder', lang === 'th' ? 'กรอกรหัสผ่านใหม่อีกครั้ง...' : 'Confirm new password...');
   }
+
+  // แปลภาษาให้กับหมวดหมู่ที่เลือกค้างไว้ในฟอร์ม
+  const categoryIdEl = document.getElementById('categoryId');
+  const searchInput = document.getElementById('categorySearchInput');
+  if (categoryIdEl && searchInput && categoryIdEl.value) {
+    const catId = parseInt(categoryIdEl.value);
+    const category = categoriesList.find(c => c.id === catId);
+    if (category) {
+      const parentText = category.parent_category ? getCategoryName(category.parent_category, category.parent_category_en) : (lang === 'th' ? 'หมวดหมู่หลัก' : 'Main Category');
+      searchInput.value = `${parentText} ➔ ${getCategoryName(category.name, category.name_en)}`;
+    }
+  }
 }
 
 function getCategoryName(catName, catNameEn = null) {
@@ -1279,11 +1291,12 @@ async function renderAnalyticsCharts() {
           totalIncome += amt;
         } else {
           totalExpense += amt;
-          if (expenseMap[t.category_name]) {
-            expenseMap[t.category_name] += amt;
+          const displayName = getCategoryName(t.category_name, t.category_name_en);
+          if (expenseMap[displayName]) {
+            expenseMap[displayName] += amt;
           } else {
-            expenseMap[t.category_name] = amt;
-            expenseColors[t.category_name] = t.category_color || '#888888';
+            expenseMap[displayName] = amt;
+            expenseColors[displayName] = t.category_color || '#888888';
           }
         }
       });
@@ -1292,7 +1305,7 @@ async function renderAnalyticsCharts() {
       const pieCtx = document.getElementById('categoryChart').getContext('2d');
       if (categoryChartInstance) categoryChartInstance.destroy();
 
-      const labels = Object.keys(expenseMap).map(name => getCategoryName(name));
+      const labels = Object.keys(expenseMap);
       const values = Object.values(expenseMap);
       const colors = Object.values(expenseColors);
 
