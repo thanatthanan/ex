@@ -448,6 +448,8 @@ const categoryTranslations = {
     'เครื่องดื่ม': 'Drinks / Beverages',
     'สังสรรค์': 'Socializing / Parties',
     'ของใช้ส่วนตัว': 'Personal Care / Items',
-    'สัตว์เลี้ยง': 'Pets'
+    'สัตว์เลี้ยง': 'Pets',
+    'ค่าบริการรายเดือน': 'Monthly Service Fee',
+    'ของหวาน / ขนม': 'Desserts / Snacks'
   }
 };
