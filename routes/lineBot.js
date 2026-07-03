@@ -249,28 +249,40 @@ function parseEVDetails(text, amount) {
 
 
 // ฟังก์ชันสร้างรายงานสรุปรายจ่ายสะสมประจำเดือน
-async function generateMonthlySummaryReport() {
+async function generateMonthlySummaryReport(userId = null) {
   const today = new Date();
   const year = today.getFullYear();
   const month = today.getMonth() + 1; // 1-indexed
 
   // 1. ดึงยอดคงเหลือทั้งหมด (All-time overall balance)
-  const [overallRows] = await db.query(`
+  let overallQuery = `
     SELECT 
       SUM(CASE WHEN type = 'income' THEN amount ELSE 0 END) as totalIncome,
       SUM(CASE WHEN type = 'expense' AND payment_method != 'credit' THEN amount ELSE 0 END) as totalExpense
     FROM transactions
-  `);
+  `;
+  const overallParams = [];
+  if (userId) {
+    overallQuery += ` WHERE user_id = ? `;
+    overallParams.push(userId);
+  }
+  const [overallRows] = await db.query(overallQuery, overallParams);
   const overallBalance = (parseFloat(overallRows[0].totalIncome) || 0) - (parseFloat(overallRows[0].totalExpense) || 0);
 
   // 2. ดึงข้อมูลรายรับ/รายจ่าย แยกประเภทของเดือนนี้
-  const [rows] = await db.query(`
+  let monthlyQuery = `
     SELECT t.amount, t.type, c.name as category_name, u.display_name
     FROM transactions t
     JOIN categories c ON t.category_id = c.id
     JOIN users u ON t.user_id = u.id
     WHERE MONTH(t.transaction_date) = ? AND YEAR(t.transaction_date) = ?
-  `, [month, year]);
+  `;
+  const monthlyParams = [month, year];
+  if (userId) {
+    monthlyQuery += ` AND t.user_id = ? `;
+    monthlyParams.push(userId);
+  }
+  const [rows] = await db.query(monthlyQuery, monthlyParams);
 
   const monthStr = today.toLocaleDateString('th-TH', { month: 'long', year: 'numeric' });
 
@@ -327,7 +339,7 @@ async function generateMonthlySummaryReport() {
 }
 
 // ฟังก์ชันสร้างรายงานสรุปรายจ่ายประจำวัน
-async function generateDailySummaryReport() {
+async function generateDailySummaryReport(userId = null) {
   // ดึงวันที่ปัจจุบันตามเวลาประเทศไทย (GMT+7) เพื่อความถูกต้องของข้อมูลและป้องกันปัญหาเขตเวลาเซิร์ฟเวอร์ต่างประเทศ
   const bangkokDate = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Bangkok' }));
   const yyyy = bangkokDate.getFullYear();
@@ -337,31 +349,49 @@ async function generateDailySummaryReport() {
   const todayStr = bangkokDate.toLocaleDateString('th-TH', { day: 'numeric', month: 'long', year: 'numeric' });
 
   // 1. ดึงรายการของวันที่ทำรายการปัจจุบัน (ตามเขตเวลาประเทศไทย)
-  const [rows] = await db.query(`
+  let dailyQuery = `
     SELECT t.amount, t.type, t.payment_method, c.name as category_name, u.display_name
     FROM transactions t
     JOIN categories c ON t.category_id = c.id
     JOIN users u ON t.user_id = u.id
     WHERE t.transaction_date = ?
-  `, [todayThStr]);
+  `;
+  const dailyParams = [todayThStr];
+  if (userId) {
+    dailyQuery += ` AND t.user_id = ? `;
+    dailyParams.push(userId);
+  }
+  const [rows] = await db.query(dailyQuery, dailyParams);
 
   // 2. ดึงยอดค้างชำระบัตรเครดิตสะสมรวม
-  const [creditRows] = await db.query(`
+  let creditQuery = `
     SELECT SUM(amount) as total_unpaid
     FROM transactions
     WHERE payment_method = 'credit' AND credit_status = 'unpaid'
-  `);
+  `;
+  const creditParams = [];
+  if (userId) {
+    creditQuery += ` AND user_id = ? `;
+    creditParams.push(userId);
+  }
+  const [creditRows] = await db.query(creditQuery, creditParams);
   
   const totalUnpaidCredit = creditRows[0].total_unpaid ? parseFloat(creditRows[0].total_unpaid) : 0;
 
   // 3. ดึงยอดรายรับ/รายจ่ายของเดือนปัจจุบัน (ตามเวลาประเทศไทย)
   const currentYear = yyyy;
   const currentMonth = mm;
-  const [monthlyRows] = await db.query(`
+  let monthlyQuery = `
     SELECT t.amount, t.type, t.payment_method
     FROM transactions t
     WHERE MONTH(t.transaction_date) = ? AND YEAR(t.transaction_date) = ?
-  `, [currentMonth, currentYear]);
+  `;
+  const monthlyParams = [currentMonth, currentYear];
+  if (userId) {
+    monthlyQuery += ` AND t.user_id = ? `;
+    monthlyParams.push(userId);
+  }
+  const [monthlyRows] = await db.query(monthlyQuery, monthlyParams);
 
   let monthlyIncome = 0;
   let monthlyExpense = 0;
@@ -377,12 +407,18 @@ async function generateDailySummaryReport() {
   });
 
   // 4. ดึงยอดคงเหลือทั้งหมด (All-time overall balance)
-  const [overallRows] = await db.query(`
+  let overallQuery = `
     SELECT 
       SUM(CASE WHEN type = 'income' THEN amount ELSE 0 END) as totalIncome,
       SUM(CASE WHEN type = 'expense' AND payment_method != 'credit' THEN amount ELSE 0 END) as totalExpense
     FROM transactions
-  `);
+  `;
+  const overallParams = [];
+  if (userId) {
+    overallQuery += ` WHERE user_id = ? `;
+    overallParams.push(userId);
+  }
+  const [overallRows] = await db.query(overallQuery, overallParams);
   const overallBalance = (parseFloat(overallRows[0].totalIncome) || 0) - (parseFloat(overallRows[0].totalExpense) || 0);
 
   if (rows.length === 0) {
@@ -524,12 +560,16 @@ async function sendDailySummaryToLine() {
   }
 
   try {
-    const summaryText = await generateDailySummaryReport();
     let successCount = 0;
     
     // วนลูปส่งหาผู้รับทุกคนทีละคน
     for (const dest of destinations) {
       try {
+        // ค้นหา user_id จาก dest (line_id)
+        const [users] = await db.query('SELECT id FROM users WHERE line_id = ?', [dest]);
+        const userId = users.length > 0 ? users[0].id : null;
+        
+        const summaryText = await generateDailySummaryReport(userId);
         await sendPushMessageToLine(token, dest, summaryText);
         console.log(`✅ ส่งสรุปรายวันไปยัง LINE ID: ${dest} เรียบร้อยแล้ว!`);
         successCount++;
@@ -894,7 +934,7 @@ router.post('/webhook', async (req, res) => {
           // ตรวจสอบคีย์เวิร์ดคำสั่งรายงานสรุปทางการเงิน
           if (messageText === 'สรุป' || messageText === 'สรุปวันนี้') {
             try {
-              const report = await generateDailySummaryReport();
+              const report = await generateDailySummaryReport(user.id);
               await sendReplyMessageToLine(token, replyToken, report);
             } catch (summaryErr) {
               console.error('Failed to generate daily summary:', summaryErr);
@@ -905,7 +945,7 @@ router.post('/webhook', async (req, res) => {
 
           if (messageText === 'สรุปเดือนนี้') {
             try {
-              const report = await generateMonthlySummaryReport();
+              const report = await generateMonthlySummaryReport(user.id);
               await sendReplyMessageToLine(token, replyToken, report);
             } catch (summaryErr) {
               console.error('Failed to generate monthly summary:', summaryErr);
