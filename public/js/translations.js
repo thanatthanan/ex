@@ -427,6 +427,20 @@ const categoryTranslations = {
     'ความบันเทิง': 'Entertainment',
     'ช้อปปิ้ง': 'Shopping',
     'ภาษี 📝': 'Taxes 📝',
-    'รายจ่ายอื่นๆ ⚙️': 'Other Expenses ⚙️'
+    'ภาษี ?': 'Taxes',
+    'รายจ่ายอื่นๆ ⚙️': 'Other Expenses ⚙️',
+    'รายจ่ายอื่นๆ': 'Other Expenses',
+    'ของหวาน / ขนม / กาแฟ': 'Desserts / Snacks / Coffee',
+    'ของขวัญ / ทำบุญ': 'Gifts / Donations',
+    'บันเทิง คอร์ส & อื่นๆ': 'Entertainment, Courses & Others',
+    'บันเทิง ภาษี & อื่นๆ ⚙️': 'Entertainment, Taxes & Others ⚙️',
+    'ที่อยู่อาศัย & สาธารณูปโภค 🏠': 'Housing & Utilities 🏠',
+    'การเดินทาง & ยานพาหนะ 🚗': 'Travel & Vehicles 🚗',
+    'อาหาร & เครื่องดื่ม 🍔': 'Food & Drinks 🍔',
+    'ของใช้ & ครอบครัว 🏠': 'Home & Family 🏠',
+    'การเงิน การออม & ประกัน 💰': 'Finance, Savings & Insurance 💰',
+    'สุขภาพ & การศึกษา 🏥': 'Health & Education 🏥',
+    'รายรับหลัก 💼': 'Primary Income 💼',
+    'รายรับอื่นๆ 💸': 'Other Income 💸'
   }
 };
