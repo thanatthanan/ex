@@ -441,6 +441,13 @@ const categoryTranslations = {
     'การเงิน การออม & ประกัน 💰': 'Finance, Savings & Insurance 💰',
     'สุขภาพ & การศึกษา 🏥': 'Health & Education 🏥',
     'รายรับหลัก 💼': 'Primary Income 💼',
-    'รายรับอื่นๆ 💸': 'Other Income 💸'
+    'รายรับอื่นๆ 💸': 'Other Income 💸',
+    'ค่าทางด่วน': 'Tolls / Expressway',
+    'บำรุงรักษา': 'Maintenance',
+    'ของหวาน': 'Desserts',
+    'เครื่องดื่ม': 'Drinks / Beverages',
+    'สังสรรค์': 'Socializing / Parties',
+    'ของใช้ส่วนตัว': 'Personal Care / Items',
+    'สัตว์เลี้ยง': 'Pets'
   }
 };
