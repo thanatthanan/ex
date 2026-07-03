@@ -62,7 +62,7 @@ router.get('/', requireLogin, async (req, res) => {
 
     // 2. ดึงข้อมูลรายการด้วย LIMIT และ OFFSET
     let selectQuery = `
-      SELECT t.*, c.name as category_name, c.icon as category_icon, c.color as category_color, u.display_name, u.avatar,
+      SELECT t.*, c.name as category_name, c.name_en as category_name_en, c.parent_category_en, c.icon as category_icon, c.color as category_color, u.display_name, u.avatar,
              e.station_name, e.station_branch, e.station_cabinet, e.charger_power, e.energy_delivered, e.start_battery, e.end_battery, e.odometer
       ${baseQuery}
       ORDER BY t.transaction_date DESC, t.id DESC

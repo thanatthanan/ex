@@ -112,10 +112,13 @@ function applyLanguage(lang) {
   }
 }
 
-function getCategoryName(catName) {
+function getCategoryName(catName, catNameEn = null) {
   const lang = localStorage.getItem('lang') || 'th';
-  if (lang === 'en' && categoryTranslations.en && categoryTranslations.en[catName]) {
-    return categoryTranslations.en[catName];
+  if (lang === 'en') {
+    if (catNameEn) return catNameEn;
+    if (categoryTranslations.en && categoryTranslations.en[catName]) {
+      return categoryTranslations.en[catName];
+    }
   }
   return catName;
 }
@@ -527,10 +530,10 @@ function filterCategorySuggestions() {
   const filtered = categoriesList.filter(c => {
     if (c.type !== activeTransactionType) return false;
     
-    const translatedName = getCategoryName(c.name).toLowerCase();
+    const translatedName = getCategoryName(c.name, c.name_en).toLowerCase();
     const originalName = c.name.toLowerCase();
     
-    const translatedParent = c.parent_category ? getCategoryName(c.parent_category).toLowerCase() : '';
+    const translatedParent = c.parent_category ? getCategoryName(c.parent_category, c.parent_category_en).toLowerCase() : '';
     const originalParent = c.parent_category ? c.parent_category.toLowerCase() : '';
     
     const nameMatch = originalName.includes(query) || translatedName.includes(query);
@@ -565,8 +568,8 @@ function renderCategorySuggestions(list) {
     const iconColor = cat.color || '#888888';
     const iconClass = cat.icon || 'fa-question';
     
-    const translatedParent = cat.parent_category ? getCategoryName(cat.parent_category) : (lang === 'th' ? 'หมวดหมู่ทั่วไป' : 'General Category');
-    const translatedName = getCategoryName(cat.name);
+    const translatedParent = cat.parent_category ? getCategoryName(cat.parent_category, cat.parent_category_en) : (lang === 'th' ? 'หมวดหมู่ทั่วไป' : 'General Category');
+    const translatedName = getCategoryName(cat.name, cat.name_en);
     
     item.innerHTML = `
       <div class="suggestion-icon" style="background-color: ${iconBgColor}; color: ${iconColor};">
@@ -610,8 +613,8 @@ function selectCategory(cat) {
   
   if (searchInput && categoryId) {
     const lang = localStorage.getItem('lang') || 'th';
-    const parentText = cat.parent_category ? getCategoryName(cat.parent_category) : (lang === 'th' ? 'หมวดหมู่หลัก' : 'Main Category');
-    searchInput.value = `${parentText} ➔ ${getCategoryName(cat.name)}`;
+    const parentText = cat.parent_category ? getCategoryName(cat.parent_category, cat.parent_category_en) : (lang === 'th' ? 'หมวดหมู่หลัก' : 'Main Category');
+    searchInput.value = `${parentText} ➔ ${getCategoryName(cat.name, cat.name_en)}`;
     categoryId.value = cat.id;
   }
   
@@ -972,7 +975,7 @@ function renderTransactions(transactions) {
         </div>
         <div class="item-details">
           <h4>
-            ${getCategoryName(t.category_name)}
+            ${getCategoryName(t.category_name, t.category_name_en)}
             ${badgeHTML}
           </h4>
           <p>${formattedDate} • ${t.description || noDesc}</p>
@@ -1590,8 +1593,8 @@ function startEditTransaction(id) {
     const searchInput = document.getElementById('categorySearchInput');
     if (searchInput) {
       const lang = localStorage.getItem('lang') || 'th';
-      const parentText = category.parent_category ? getCategoryName(category.parent_category) : (lang === 'th' ? 'หมวดหมู่หลัก' : 'Main Category');
-      searchInput.value = `${parentText} ➔ ${getCategoryName(category.name)}`;
+      const parentText = category.parent_category ? getCategoryName(category.parent_category, category.parent_category_en) : (lang === 'th' ? 'หมวดหมู่หลัก' : 'Main Category');
+      searchInput.value = `${parentText} ➔ ${getCategoryName(category.name, category.name_en)}`;
     }
     const hiddenId = document.getElementById('categoryId');
     if (hiddenId) {
@@ -2413,8 +2416,8 @@ function parseSlipText(text) {
       if (category) {
         const searchInput = document.getElementById('categorySearchInput');
         if (searchInput) {
-          const parentText = category.parent_category ? getCategoryName(category.parent_category) : (lang === 'th' ? 'หมวดหมู่หลัก' : 'Main Category');
-          searchInput.value = `${parentText} ➔ ${getCategoryName(category.name)}`;
+          const parentText = category.parent_category ? getCategoryName(category.parent_category, category.parent_category_en) : (lang === 'th' ? 'หมวดหมู่หลัก' : 'Main Category');
+          searchInput.value = `${parentText} ➔ ${getCategoryName(category.name, category.name_en)}`;
         }
         const hiddenId = document.getElementById('categoryId');
         if (hiddenId) {
