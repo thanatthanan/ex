@@ -503,6 +503,7 @@ header {
   border-radius: 28px;
   padding: 25px;
   box-shadow: 0 8px 0px var(--border-color);
+  min-width: 0;
 }
 
 .card-title {
@@ -2083,6 +2084,8 @@ footer {
   padding: 10px 14px;
   transition: transform 0.2s, box-shadow 0.2s;
   animation: pop-in 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  min-width: 0;
+  width: 100%;
 }
 
 @keyframes pop-in {
