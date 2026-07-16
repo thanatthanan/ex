@@ -5,10 +5,20 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title data-i18n="title">บ้านแสนอุ่นบันทึกการเงิน 🏠 | Family Expense & EV Tracker</title>
   <link rel="icon" type="image/png" href="favicon.png">
+  
+  <!-- Preconnect to Google Fonts and load them -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600&family=Mitr:wght@300;400;500&display=swap" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600&family=Mitr:wght@300;400;500&display=swap"></noscript>
+
   <link rel="stylesheet" href="css/style.css?v=1.1.5">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-  <!-- Chart.js CDN สำหรับกราฟวิเคราะห์ -->
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Load FontAwesome asynchronously -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"></noscript>
+
+  <!-- Chart.js CDN สำหรับกราฟวิเคราะห์ (โหลดแบบ Defer เพื่อลดการบล็อกการวาดหน้าจอเริ่มต้น) -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js" defer></script>
   <script>
     (function() {
       const theme = localStorage.getItem('theme') || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
@@ -30,17 +40,17 @@
     </div>
     <div style="display: flex; align-items: center; gap: 15px;">
       <!-- Toggle Language Button -->
-      <button id="langToggleBtn" onclick="toggleLang()" class="lang-toggle-btn" title="Change Language / เปลี่ยนภาษา 🌐">
+      <button id="langToggleBtn" onclick="toggleLang()" class="lang-toggle-btn" title="Change Language / เปลี่ยนภาษา 🌐" aria-label="เปลี่ยนภาษา / Change Language">
         EN
       </button>
 
       <!-- Toggle Dark Mode Button -->
-      <button id="themeToggleBtn" onclick="toggleTheme()" class="theme-toggle-btn" title="เปลี่ยนธีม 🌓">
+      <button id="themeToggleBtn" onclick="toggleTheme()" class="theme-toggle-btn" title="เปลี่ยนธีม 🌓" aria-label="เปลี่ยนธีม / Toggle Dark Mode">
         <i class="fa-solid fa-moon"></i>
       </button>
 
       <div class="user-profile-dropdown-container">
-        <div class="user-profile-header" id="userProfileTrigger" onclick="toggleProfileDropdown(event)">
+        <div class="user-profile-header" id="userProfileTrigger" onclick="toggleProfileDropdown(event)" role="button" tabindex="0" aria-label="เมนูผู้ใช้งาน / User Profile Menu" aria-haspopup="true" aria-expanded="false">
           <div class="user-avatar" id="headerAvatar">👨</div>
           <div class="user-info-text">
             <span class="user-name" id="headerDisplayName">คุณพ่อ</span>
@@ -158,7 +168,7 @@
               <button type="button" class="btn-cute btn-scan-slip" onclick="triggerSlipUpload()" style="background-color: var(--ev-color); width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px;">
                 <i class="fa-solid fa-camera"></i> <span data-i18n="btn_scan_slip">สแกนสลิปโอนเงินอัตโนมัติ 📸</span>
               </button>
-              <input type="file" id="slipUploadInput" accept="image/*" style="display: none;" onchange="handleSlipUpload(event)">
+              <input type="file" id="slipUploadInput" accept="image/*" style="display: none;" onchange="handleSlipUpload(event)" aria-label="อัปโหลดสลิปโอนเงิน">
             </div>
 
             <!-- ประเภท: รายรับ / รายจ่าย -->
@@ -255,7 +265,7 @@
                     <option value="SPARK">SPARK</option>
                     <option value="อื่นๆ" data-i18n="ev_station_other">อื่นๆ (ระบุเอง)</option>
                   </select>
-                  <input type="text" id="evStationNameCustom" class="form-control" data-i18n-placeholder="placeholder_ev_station_custom" placeholder="ระบุชื่อสถานีชาร์จ..." style="display: none; margin-top: 8px;" oninput="updateEVDescription();">
+                  <input type="text" id="evStationNameCustom" class="form-control" data-i18n-placeholder="placeholder_ev_station_custom" placeholder="ระบุชื่อสถานีชาร์จ..." style="display: none; margin-top: 8px;" oninput="updateEVDescription();" aria-label="ระบุชื่อสถานีชาร์จเอง">
                 </div>
                 <div class="form-group">
                   <label for="evStationBranch" data-i18n="label_ev_branch">สาขา</label>

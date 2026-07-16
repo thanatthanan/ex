@@ -1,10 +1,9 @@
-@import url('https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600&family=Mitr:wght@300;400;500&display=swap');
 
 :root {
   --bg-color: #FAF7F2;
   --card-bg: #FFFFFF;
   --text-color: #4A3E3D;
-  --text-muted: #8E7C77;
+  --text-muted: #6E5D59;
   --border-color: #F3ECE3;
   --primary-color: #FFB5B5; /* Soft Peach Pink */
   --primary-hover: #FFA2A2;
@@ -618,7 +617,7 @@ header {
   font-weight: 500;
   cursor: pointer;
   background-color: var(--primary-color);
-  color: #FFFFFF;
+  color: #3F2E2C;
   box-shadow: 0 4px 0px #E59F9F;
   margin-top: 10px;
 }

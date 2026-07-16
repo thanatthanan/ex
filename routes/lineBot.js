@@ -786,10 +786,25 @@ async function parseMessage(text) {
   // ตรวจจับมื้ออาหารจากข้อความเต็มเสมอ (ไม่ผูกกับหมวดหมู่)
   const mealType = detectMealType(text);
 
+  // ตรวจจับผู้รับเงินในครอบครัว (recipient)
+  let recipient = null;
+  const isFamilyAllowance = text.includes('ให้ครอบครัว') || (matchedCategory && matchedCategory.name === 'ให้ครอบครัว');
+  if (isFamilyAllowance) {
+    if (/(?:แม่|เมีย|ภรรยา|แฟน)/.test(text)) {
+      recipient = 'แม่';
+    } else if (/(?:ลูก|เด็ก)/.test(text)) {
+      recipient = 'ลูก';
+    } else if (/(?:ย่า|ยาย)/.test(text)) {
+      recipient = 'ย่า';
+    } else if (/(?:ญาติ|พี่|น้อง)/.test(text)) {
+      recipient = 'ญาติ';
+    }
+  }
+
   // รวม parts ที่เหลือเป็น description เบื้องต้น
   let description = parts.join(' ').trim() || null;
 
-  // --- ทำความสะอาด description: ลบคำที่เกี่ยวกับวิธีชำระเงิน และมื้ออาหารออก ---
+  // --- ทำความสะอาด description: ลบคำที่เกี่ยวกับวิธีชำระเงิน, มื้ออาหาร และผู้รับเงินออก ---
   if (description) {
     // ลบชื่อบัตรเครดิตที่รู้จัก (ทำก่อน เพราะบางชื่อเป็น multi-word เช่น "Truepay Next")
     for (const card of KNOWN_CREDIT_CARDS) {
@@ -802,6 +817,11 @@ async function parseMessage(text) {
     // ลบ keyword มื้ออาหาร
     description = description.replace(/(?:มื้อเช้า|อาหารเช้า|\bเช้า\b|breakfast|morning|มื้อกลางวัน|อาหารกลางวัน|ค่าอาหารกลางวัน|\bกลางวัน\b|lunch|afternoon|มื้อเย็น|อาหารเย็น|ค่าอาหารเย็น|\bเย็น\b|dinner|evening|มื้อดึก|อาหารดึก|\bดึก\b|supper|midnight)/gi, '');
 
+    // ลบ keyword ผู้รับเงินในครอบครัว
+    if (recipient) {
+      description = description.replace(/(?:แม่|เมีย|ภรรยา|แฟน|ลูก|เด็ก|ย่า|ยาย|ญาติ|พี่|น้อง)/g, '');
+    }
+
     // ทำความสะอาด space ที่เหลือ
     description = description.replace(/\s+/g, ' ').trim() || null;
   }
@@ -812,7 +832,8 @@ async function parseMessage(text) {
     description,
     paymentMethod,
     creditCardName,
-    mealType
+    mealType,
+    recipient
   };
 }
 
@@ -1014,10 +1035,21 @@ router.post('/webhook', async (req, res) => {
             continue;
           }
 
-          // วิเคราะห์ข้อมูลเงินจากข้อความ
-          const parsed = await parseMessage(messageText);
+          // แยกข้อความด้วยการขึ้นบรรทัดใหม่
+          const lines = messageText.split('\n').map(l => l.trim()).filter(l => l.length > 0);
+          const parsedLines = [];
 
-          if (!parsed) {
+          // วนลูปวิเคราะห์แต่ละบรรทัด
+          for (const line of lines) {
+            const parsedLine = await parseMessage(line);
+            if (parsedLine) {
+              // แนบข้อความเดิมของบรรทัดนี้ไปด้วยเพื่อใช้ตรวจสอบ EV charging ในภายหลัง
+              parsedLine.originalText = line;
+              parsedLines.push(parsedLine);
+            }
+          }
+
+          if (parsedLines.length === 0) {
             // หากส่งข้อความทั่วไปที่ไม่มีตัวเลขเงิน ไม่ต้องทำรายการบันทึก แต่อาจตอบคู่มือวิธีพิมพ์
             await sendReplyMessageToLine(token, replyToken,
               `📝 พิมพ์บันทึกรายจ่ายได้ง่ายๆ เช่น:\n` +
@@ -1034,96 +1066,120 @@ router.post('/webhook', async (req, res) => {
             continue;
           }
 
-          const { amount, category, description, paymentMethod, creditCardName, mealType } = parsed;
-          const transactionDate = new Date().toISOString().slice(0, 10); // วันนี้ YYYY-MM-DD
-
-          // ตรวจสอบว่าเป็นรายการชาร์จไฟรถ EV หรือไม่
-          const isEVCharging = /(?:ชาร์จไฟรถ|ชาร์จไฟ|ชาร์จ|ตู้ชาร์จ|ev)/i.test(messageText);
-          let targetCategoryId = category.id;
-          let targetCategoryName = category.name;
-          let targetCategoryType = category.type;
-
-          if (isEVCharging) {
-            // ดึงหมวดหมู่ "ชาร์จไฟรถ EV ⚡" มาแทนหมวดหมู่ที่วิเคราะห์ได้ปกติ
-            const [evCat] = await db.query("SELECT id, name, type FROM categories WHERE name LIKE '%ชาร์จไฟรถ EV%' LIMIT 1");
-            if (evCat.length > 0) {
-              targetCategoryId = evCat[0].id;
-              targetCategoryName = evCat[0].name;
-              targetCategoryType = evCat[0].type;
-            }
-          }
-
           const connection = await db.getConnection();
           try {
             await connection.beginTransaction();
+            const transactionDate = new Date().toISOString().slice(0, 10); // วันนี้ YYYY-MM-DD
+            const savedItems = [];
 
-            // กำหนด credit_status ตามวิธีชำระเงิน
-            const creditStatus = paymentMethod === 'credit' ? 'unpaid' : 'none';
-            const finalCreditCardName = paymentMethod === 'credit' ? creditCardName : null;
+            for (const parsed of parsedLines) {
+              const { amount, category, description, paymentMethod, creditCardName, mealType, recipient, originalText } = parsed;
 
-            // 1. บันทึกลงตาราง transactions
-            const [tResult] = await connection.query(
-              `INSERT INTO transactions (user_id, amount, type, category_id, transaction_date, description, payment_method, credit_status, credit_card_name, meal_type) 
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-              [user.id, amount, targetCategoryType, targetCategoryId, transactionDate, description, paymentMethod, creditStatus, finalCreditCardName, mealType || null]
-            );
-            const transactionId = tResult.insertId;
+              // ตรวจสอบว่าเป็นรายการชาร์จไฟรถ EV หรือไม่
+              const isEVCharging = /(?:ชาร์จไฟรถ|ชาร์จไฟ|ชาร์จ|ตู้ชาร์จ|ev)/i.test(originalText);
+              let targetCategoryId = category.id;
+              let targetCategoryName = category.name;
+              let targetCategoryType = category.type;
 
-            // 2. ถ้าเป็นรายการชาร์จไฟรถ EV ให้บันทึกข้อมูลตู้ชาร์จ/แบตเตอรี่ เพิ่มเติมใน ev_logs
-            let evDetails = null;
-            if (isEVCharging) {
-              evDetails = parseEVDetails(messageText, amount);
-              await connection.query(
-                `INSERT INTO ev_logs (transaction_id, station_name, charger_power, energy_delivered, start_battery, end_battery, odometer) 
-                 VALUES (?, ?, ?, ?, ?, ?, ?)`,
-                [
-                  transactionId,
-                  evDetails.station_name,
-                  evDetails.charger_power,
-                  evDetails.energy_delivered,
-                  evDetails.start_battery,
-                  evDetails.end_battery,
-                  evDetails.odometer
-                ]
+              if (isEVCharging) {
+                // ดึงหมวดหมู่ "ชาร์จไฟรถ EV ⚡" มาแทนหมวดหมู่ที่วิเคราะห์ได้ปกติ
+                const [evCat] = await db.query("SELECT id, name, type FROM categories WHERE name LIKE '%ชาร์จไฟรถ EV%' LIMIT 1");
+                if (evCat.length > 0) {
+                  targetCategoryId = evCat[0].id;
+                  targetCategoryName = evCat[0].name;
+                  targetCategoryType = evCat[0].type;
+                }
+              }
+
+              // กำหนด credit_status ตามวิธีชำระเงิน
+              const creditStatus = paymentMethod === 'credit' ? 'unpaid' : 'none';
+              const finalCreditCardName = paymentMethod === 'credit' ? creditCardName : null;
+
+              // 1. บันทึกลงตาราง transactions
+              const [tResult] = await connection.query(
+                `INSERT INTO transactions (user_id, amount, type, category_id, transaction_date, description, payment_method, credit_status, credit_card_name, meal_type, recipient) 
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                [user.id, amount, targetCategoryType, targetCategoryId, transactionDate, description, paymentMethod, creditStatus, finalCreditCardName, mealType || null, recipient || null]
               );
+              const transactionId = tResult.insertId;
+
+              // 2. ถ้าเป็นรายการชาร์จไฟรถ EV ให้บันทึกข้อมูลตู้ชาร์จ/แบตเตอรี่ เพิ่มเติมใน ev_logs
+              let evDetails = null;
+              if (isEVCharging) {
+                evDetails = parseEVDetails(originalText, amount);
+                await connection.query(
+                  `INSERT INTO ev_logs (transaction_id, station_name, charger_power, energy_delivered, start_battery, end_battery, odometer) 
+                   VALUES (?, ?, ?, ?, ?, ?, ?)`,
+                  [
+                    transactionId,
+                    evDetails.station_name,
+                    evDetails.charger_power,
+                    evDetails.energy_delivered,
+                    evDetails.start_battery,
+                    evDetails.end_battery,
+                    evDetails.odometer
+                  ]
+                );
+              }
+
+              savedItems.push({
+                amount,
+                targetCategoryName,
+                targetCategoryType,
+                paymentMethod,
+                finalCreditCardName,
+                mealType,
+                recipient,
+                description,
+                isEVCharging,
+                evDetails
+              });
             }
 
             await connection.commit();
 
             // 3. ส่งข้อความยืนยันความสำเร็จ
-            const typeLabel = targetCategoryType === 'income' ? 'รายรับ 💰' : 'รายจ่าย 💸';
-
-            // Label วิธีชำระเงิน
-            const payMethodLabel = paymentMethod === 'credit'
-              ? `💳 บัตรเครดิต${finalCreditCardName ? ` (${finalCreditCardName})` : ''}`
-              : paymentMethod === 'transfer'
-              ? '📲 โอนเงิน'
-              : '💵 เงินสด';
-
-            let replyMsg = `✅ บันทึกสำเร็จแล้วค่ะ!\n`;
+            let replyMsg = `✅ บันทึกสำเร็จแล้ว ${savedItems.length} รายการค่ะ!\n`;
             replyMsg += `👤 ผู้บันทึก: ${user.display_name}\n`;
-            replyMsg += `🏷️ หมวดหมู่: ${targetCategoryName}\n`;
-            if (mealType) {
-              const mealEmoji = mealType === 'เช้า' ? '🌅' : mealType === 'กลางวัน' ? '☀️' : mealType === 'เย็น' ? '🌇' : '🌙';
-              replyMsg += `${mealEmoji} มื้ออาหาร: มื้อ${mealType}\n`;
-            }
-            replyMsg += `💵 ยอดเงิน: ${amount.toLocaleString('th-TH')} บาท (${typeLabel})\n`;
-            replyMsg += `💳 ชำระด้วย: ${payMethodLabel}\n`;
-            
-            if (isEVCharging && evDetails) {
-              if (evDetails.station_name) replyMsg += `🔌 สถานี: ${evDetails.station_name}\n`;
-              if (evDetails.charger_power) replyMsg += `⚡ กำลังไฟ: ${evDetails.charger_power} kW\n`;
-              if (evDetails.energy_delivered) replyMsg += `🔋 พลังงานที่ชาร์จ: ${evDetails.energy_delivered} kWh\n`;
-              if (evDetails.start_battery !== null && evDetails.end_battery !== null) {
-                replyMsg += `📈 ระดับแบตเตอรี่: ${evDetails.start_battery}% ➜ ${evDetails.end_battery}%\n`;
-              }
-              if (evDetails.odometer) replyMsg += `🚗 เลขไมล์รถ: ${evDetails.odometer.toLocaleString('th-TH')} กม.\n`;
-            }
 
-            if (description && !isEVCharging) {
-              replyMsg += `📝 รายละเอียด: ${description}`;
-            }
-            
+            savedItems.forEach((item, index) => {
+              const typeLabel = item.targetCategoryType === 'income' ? 'รายรับ 💰' : 'รายจ่าย 💸';
+              const payMethodLabel = item.paymentMethod === 'credit'
+                ? `💳 บัตรเครดิต${item.finalCreditCardName ? ` (${item.finalCreditCardName})` : ''}`
+                : item.paymentMethod === 'transfer'
+                ? '📲 โอนเงิน'
+                : '💵 เงินสด';
+
+              replyMsg += `\n${index + 1}️⃣ ${item.targetCategoryName}`;
+              if (item.recipient) {
+                const recipientIcons = { 'ย่า': '👵', 'แม่': '👩', 'ลูก': '👦', 'ญาติ': '👥' };
+                const icon = recipientIcons[item.recipient] || '👤';
+                replyMsg += ` (${icon} ${item.recipient})`;
+              }
+              replyMsg += `\n   💵 ${item.amount.toLocaleString('th-TH')} บาท (${typeLabel})`;
+              replyMsg += `\n   💳 ชำระด้วย: ${payMethodLabel}`;
+
+              if (item.mealType) {
+                const mealEmoji = item.mealType === 'เช้า' ? '🌅' : item.mealType === 'กลางวัน' ? '☀️' : item.mealType === 'เย็น' ? '🌇' : '🌙';
+                replyMsg += `\n   ${mealEmoji} มื้ออาหาร: มื้อ${item.mealType}`;
+              }
+
+              if (item.isEVCharging && item.evDetails) {
+                const details = item.evDetails;
+                if (details.station_name) replyMsg += `\n   🔌 สถานี: ${details.station_name}`;
+                if (details.charger_power) replyMsg += `\n   ⚡ กำลังไฟ: ${details.charger_power} kW`;
+                if (details.energy_delivered) replyMsg += `\n   🔋 พลังงานที่ชาร์จ: ${details.energy_delivered} kWh`;
+                if (details.start_battery !== null && details.end_battery !== null) {
+                  replyMsg += `\n   📈 แบตเตอรี่: ${details.start_battery}% ➜ ${details.end_battery}%`;
+                }
+                if (details.odometer) replyMsg += `\n   🚗 เลขไมล์รถ: ${details.odometer.toLocaleString('th-TH')} กม.`;
+              }
+
+              if (item.description && !item.isEVCharging) {
+                replyMsg += `\n   📝 รายละเอียด: ${item.description}`;
+              }
+            });
+
             await sendReplyMessageToLine(token, replyToken, replyMsg);
 
           } catch (dbErr) {

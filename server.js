@@ -66,9 +66,9 @@ app.use(session({
   cookie: { maxAge: 24 * 60 * 60 * 1000 } // 24 ชั่วโมง
 }));
 
-// เสิร์ฟไฟล์สแตติกจากโฟลเดอร์ public พร้อมเปิดใช้งาน Caching 1 วัน
+// เสิร์ฟไฟล์สแตติกจากโฟลเดอร์ public พร้อมเปิดใช้งาน Caching 30 วัน
 app.use(express.static(path.join(__dirname, 'public'), {
-  maxAge: '1d',
+  maxAge: '30d',
   etag: true
 }));
 
@@ -354,6 +354,10 @@ app.get('/api/db-debug', requireLogin, async (req, res) => {
 
 // เสิร์ฟหน้า login.html และ index.html ตามสิทธิ์การใช้งาน
 app.get('/login', (req, res) => {
+  if (req.session.userId) {
+    const redirectPath = req.originalUrl.startsWith('/exapp') ? '/exapp/' : '/';
+    return res.redirect(redirectPath);
+  }
   res.sendFile(path.join(__dirname, 'public', 'login.html'));
 });
 

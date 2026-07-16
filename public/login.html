@@ -6,9 +6,17 @@
   <title data-i18n="login_title">เข้าสู่ระบบครอบครัวอบอุ่น 🏠 | Family Account</title>
   <!-- CSS Styles -->
   <link rel="icon" type="image/png" href="favicon.png">
-  <link rel="stylesheet" href="css/style.css?v=1.0.2">
-  <!-- FontAwesome & Font -->
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  
+  <!-- Preconnect to Google Fonts and load them -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600&family=Mitr:wght@300;400;500&display=swap" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600&family=Mitr:wght@300;400;500&display=swap"></noscript>
+
+  <link rel="stylesheet" href="css/style.css?v=1.1.5">
+  <!-- Load FontAwesome asynchronously -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"></noscript>
   <script>
     (function() {
       const theme = localStorage.getItem('theme') || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
@@ -24,11 +32,11 @@
 
   <div style="position: absolute; top: 20px; right: 20px; z-index: 10; display: flex; align-items: center; gap: 10px;">
     <!-- Toggle Language Button -->
-    <button id="langToggleBtn" onclick="toggleLang()" class="lang-toggle-btn" title="Change Language / เปลี่ยนภาษา 🌐">
+    <button id="langToggleBtn" onclick="toggleLang()" class="lang-toggle-btn" title="Change Language / เปลี่ยนภาษา 🌐" aria-label="เปลี่ยนภาษา / Change Language">
       EN
     </button>
     <!-- Toggle Dark Mode Button -->
-    <button id="themeToggleBtn" onclick="toggleTheme()" class="theme-toggle-btn" title="เปลี่ยนธีม 🌓">
+    <button id="themeToggleBtn" onclick="toggleTheme()" class="theme-toggle-btn" title="เปลี่ยนธีม 🌓" aria-label="เปลี่ยนธีม / Toggle Dark Mode">
       <i class="fa-solid fa-moon"></i>
     </button>
   </div>
@@ -116,7 +124,7 @@
     </div>
   </div>
 
-  <script src="js/translations.js"></script>
+  <script src="js/translations.js?v=1.0.2"></script>
   <script>
     // Detect base path automatically
     const basePath = window.location.pathname.startsWith('/exapp') ? '/exapp' : '';
@@ -289,17 +297,6 @@
           }
         } catch (e) {
           console.error('Error loading temporary LINE profile:', e);
-        }
-      } else {
-        // ตรวจสอบเช็คเซสชันปัจจุบันปกติ
-        try {
-          const res = await fetch(basePath + '/api/auth/me');
-          const data = await res.json();
-          if (data.success) {
-            window.location.href = basePath + '/';
-          }
-        } catch (e) {
-          // ทำงานต่อปกติ
         }
       }
     }
