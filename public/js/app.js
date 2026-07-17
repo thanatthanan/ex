@@ -2287,27 +2287,51 @@ function handleSlipUpload(event) {
     overlay.style.display = 'flex';
   }
 
-  // รัน Tesseract OCR บนรูปภาพที่อัปโหลด (รองรับทั้งภาษาไทยและอังกฤษ)
-  Tesseract.recognize(
-    file,
-    'tha+eng',
-    {
-      logger: m => console.log('OCR progress:', m)
-    }
-  ).then(({ data: { text } }) => {
-    console.log('OCR Raw Output:\n', text);
-    parseSlipText(text);
-  }).catch(err => {
-    console.error('OCR Process Error:', err);
-    const lang = localStorage.getItem('lang') || 'th';
-    alert(lang === 'th' ? 'เกิดข้อผิดพลาดในการแสกนสลิป กรุณาลองใหม่อีกครั้งนะครับ' : 'Error scanning the slip. Please try again.');
-  }).finally(() => {
+  // โหลด Tesseract.js แบบ Dynamic เมื่อจะเริ่มใช้สแกนเท่านั้น
+  loadTesseract(() => {
+    // รัน Tesseract OCR บนรูปภาพที่อัปโหลด (รองรับทั้งภาษาไทยและอังกฤษ)
+    Tesseract.recognize(
+      file,
+      'tha+eng',
+      {
+        logger: m => console.log('OCR progress:', m)
+      }
+    ).then(({ data: { text } }) => {
+      console.log('OCR Raw Output:\n', text);
+      parseSlipText(text);
+    }).catch(err => {
+      console.error('OCR Process Error:', err);
+      const lang = localStorage.getItem('lang') || 'th';
+      alert(lang === 'th' ? 'เกิดข้อผิดพลาดในการแสกนสลิป กรุณาลองใหม่อีกครั้งนะครับ' : 'Error scanning the slip. Please try again.');
+    }).finally(() => {
+      if (overlay) {
+        overlay.style.display = 'none';
+      }
+      // รีเซ็ตค่า Input เพื่อให้สามารถอัปโหลดไฟล์เดิมซ้ำเพื่อทดสอบใหม่ได้
+      event.target.value = '';
+    });
+  });
+}
+
+// ฟังก์ชันสำหรับโหลด Tesseract.js แบบ Dynamic
+function loadTesseract(callback) {
+  if (typeof Tesseract !== 'undefined') {
+    callback();
+    return;
+  }
+  const script = document.createElement('script');
+  script.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
+  script.onload = callback;
+  script.onerror = () => {
+    console.error('Failed to load Tesseract.js');
+    const overlay = document.getElementById('ocrLoadingOverlay');
     if (overlay) {
       overlay.style.display = 'none';
     }
-    // รีเซ็ตค่า Input เพื่อให้สามารถอัปโหลดไฟล์เดิมซ้ำเพื่อทดสอบใหม่ได้
-    event.target.value = '';
-  });
+    const lang = localStorage.getItem('lang') || 'th';
+    alert(lang === 'th' ? 'ไม่สามารถโหลดระบบสแกนสลิปได้ในขณะนี้ กรุณาลองใหม่อีกครั้ง' : 'Failed to load slip scanning module. Please try again.');
+  };
+  document.body.appendChild(script);
 }
 
 // ฟังก์ชันวิเคราะห์และดึงข้อมูลสลิป
